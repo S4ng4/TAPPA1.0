@@ -1,0 +1,115 @@
+{
+ "line": "Line 1 — Highlights",
+ "stops": [
+  {
+   "stop": 1,
+   "node": "G100",
+   "gallery": "100",
+   "floor_label": "First floor · West wing",
+   "area": "American Art 1650–1850",
+   "title": "Wampum Belt",
+   "artist": "Lenape (Delaware) artist, likely",
+   "year": "",
+   "story": "Belts woven from shell beads were diplomatic instruments: they recorded agreements, alliances and speeches between the Lenape and their neighbours. Read the pattern as a document, not a decoration."
+  },
+  {
+   "stop": 2,
+   "node": "G104",
+   "gallery": "104",
+   "floor_label": "First floor · West wing",
+   "area": "American Art 1650–1850",
+   "title": "Portrait of Yarrow Mamout",
+   "artist": "Charles Willson Peale",
+   "year": "1819",
+   "story": "Mamout, an African Muslim brought to Maryland in slavery, bought his freedom and became a property owner in Georgetown. Peale painted him in 1819, when Mamout was said to be 103 years old — one of the earliest portraits of a named African American sitter."
+  },
+  {
+   "stop": 3,
+   "node": "G211",
+   "gallery": "211",
+   "floor_label": "Second floor",
+   "area": "American Art 1850–1950",
+   "title": "The Annunciation",
+   "artist": "Henry Ossawa Tanner",
+   "year": "1898",
+   "story": "Tanner, who studied in Philadelphia under Thomas Eakins, painted Mary as a young Palestinian girl in a humble interior — the angel is only a column of light. It was the first work by an African American artist acquired by this museum."
+  },
+  {
+   "stop": 4,
+   "node": "G261",
+   "gallery": "261",
+   "floor_label": "Second floor",
+   "area": "European Art 1850–1900",
+   "title": "Japanese Footbridge",
+   "artist": "Claude Monet",
+   "year": "1899",
+   "story": "Monet built the water garden at Giverny — pond, water lilies and this Japanese-style bridge — and then painted it obsessively. This canvas is from the first campaign on the motif, before the series dissolved into pure colour and reflection."
+  },
+  {
+   "stop": 5,
+   "node": "G273",
+   "gallery": "273",
+   "floor_label": "Second floor",
+   "area": "Modern Art",
+   "title": "Sugar Cane",
+   "artist": "Diego Rivera",
+   "year": "1931",
+   "story": "Rivera painted this portable fresco for his 1931 New York retrospective: workers cut and haul sugar cane under an overseer's watch. A monumental mural's politics, shrunk to a panel you can stand in front of."
+  },
+  {
+   "stop": 6,
+   "node": "G282",
+   "gallery": "282",
+   "floor_label": "Second floor",
+   "area": "Modern & Contemporary Art",
+   "title": "Fountain",
+   "artist": "Marcel Duchamp",
+   "year": "1917 (replica 1964)",
+   "story": "A factory urinal, signed 'R. Mutt', submitted to an exhibition that promised to hang everything. The original was lost; this authorised replica stands in the largest Duchamp collection in the world, bequeathed by Walter and Louise Arensberg."
+  },
+  {
+   "stop": 7,
+   "node": "G306",
+   "gallery": "306",
+   "floor_label": "Third floor",
+   "area": "European Art 1100–1500",
+   "title": "The Crucifixion",
+   "artist": "Rogier van der Weyden",
+   "year": "c. 1460",
+   "story": "Mary and John stand at the foot of the cross against a gold ground, every grief-stricken detail painted with jewel-like precision. One of the museum's greatest early Netherlandish works — slow down here, it rewards it."
+  },
+  {
+   "stop": 8,
+   "node": "G344",
+   "gallery": "344",
+   "floor_label": "Third floor",
+   "area": "Asian Art",
+   "title": "Ceremonial Teahouse: Sunkaraku",
+   "artist": "Ōgi Rodō",
+   "year": "early 1900s",
+   "story": "A complete teahouse — 'Sunkaraku', Evanescent Joys — designed by Ōgi Rodō, built in Japan and reassembled inside the museum with its garden. Architecture as artwork: you don't look at it, you enter its world."
+  },
+  {
+   "stop": 9,
+   "node": "G347",
+   "gallery": "347",
+   "floor_label": "Third floor",
+   "area": "Arms & Armor",
+   "title": "Horse and Man Armors",
+   "artist": "Wilhelm von Worms the Elder (horse) · Matthes Deutsch (man)",
+   "year": "c. 1520s–1540s",
+   "story": "A full bard for the horse and a field armor for its rider, both German, both made to be seen as much as to protect. Among the finest armors in the Western Hemisphere — and the heaviest 'outfit' on this tour."
+  },
+  {
+   "stop": 10,
+   "node": "G364",
+   "gallery": "364",
+   "floor_label": "Third floor",
+   "area": "European Art 1500–1850",
+   "title": "The Last Drop (The Gay Cavalier)",
+   "artist": "Judith Leyster",
+   "year": "c. 1639",
+   "story": "A drinker raises his glass while a skeleton holds an hourglass over his shoulder: enjoy it now, time is running out. Leyster, one of the few women masters of the Dutch Golden Age, signed it with her star monogram."
+  }
+ ]
+}
