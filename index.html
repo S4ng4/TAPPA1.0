@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>TAPPA — Philadelphia Museum of Art · Highlights Line</title>
+<style>
+  :root{
+    --ink:#111110; --paper:#fdfdfa; --red:#c8102e; --muted:#6d6a63;
+    --line:#e4e1d8; --zone:#f1efe8; --card:#fff;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  body{margin:0; font-family:'Helvetica Neue',Helvetica,Arial,sans-serif; background:var(--paper); color:var(--ink)}
+  header{position:sticky; top:0; z-index:5; background:var(--paper); border-bottom:2px solid var(--ink);
+    padding:12px 16px; display:flex; align-items:center; justify-content:space-between}
+  .brand{display:flex; align-items:center; gap:9px; font-weight:800; letter-spacing:.22em; font-size:17px}
+  .brand .dot{width:13px; height:13px; border-radius:50%; background:var(--red); flex:none}
+  header .prog{font-size:12px; color:var(--muted); letter-spacing:.05em; text-transform:uppercase; text-align:right}
+  main{max-width:560px; margin:0 auto; padding:20px 16px 44px}
+  .kicker{font-size:11px; font-weight:700; letter-spacing:.2em; text-transform:uppercase; color:var(--red)}
+  h1{font-size:34px; line-height:1.08; margin:10px 0 6px; font-weight:800; letter-spacing:-.01em}
+  h2{font-size:27px; line-height:1.12; margin:8px 0 4px; font-weight:800; letter-spacing:-.01em}
+  .artist{font-size:16.5px; color:var(--muted)}
+  .meta{font-size:12.5px; margin:14px 0; display:flex; flex-wrap:wrap; gap:6px}
+  .meta span{border:1.5px solid var(--ink); border-radius:999px; padding:4px 11px; font-weight:600}
+  p.story{font-size:17.5px; line-height:1.55}
+  .stopnum{display:flex; align-items:center; gap:12px}
+  .stopnum .n{width:44px; height:44px; flex:none; border-radius:50%; background:var(--red); color:#fff;
+    font-size:21px; font-weight:800; display:flex; align-items:center; justify-content:center}
+  .nextbox{background:var(--card); border:1.5px solid var(--ink); border-radius:10px; padding:14px 16px; margin:20px 0}
+  .nextbox p{margin:4px 0 0; font-size:16px; line-height:1.5}
+  .warn{font-size:11.5px; color:#9a5a13; margin-top:10px; line-height:1.5}
+  .nav{display:flex; gap:10px; margin-top:14px}
+  button{flex:1; font-family:inherit; font-size:15.5px; font-weight:700; padding:15px 10px; border-radius:999px;
+    border:1.5px solid var(--ink); background:var(--ink); color:#fff; cursor:pointer}
+  button.ghost{background:transparent; color:var(--ink); border-color:var(--line)}
+  button:active{opacity:.85}
+  .linebar{display:flex; align-items:center; margin:20px 2px 6px}
+  .linebar .seg{flex:1; height:4px; background:var(--line); border-radius:2px}
+  .linebar .seg.done{background:var(--red)}
+  .linebar .stn{width:13px; height:13px; flex:none; border-radius:50%; border:3.5px solid var(--red); background:#fff; cursor:pointer; padding:0}
+  .linebar .stn.done{background:var(--red)}
+  .linebar .stn.cur{background:var(--red); width:19px; height:19px; box-shadow:0 0 0 6px rgba(200,16,46,.16)}
+  .stoplist{list-style:none; padding:0; margin:18px 0 18px 9px; border-left:4px solid var(--red)}
+  .stoplist li{position:relative; padding:11px 10px 11px 24px; cursor:pointer; border-radius:0 8px 8px 0}
+  .stoplist li:active{background:var(--zone)}
+  .stoplist li::before{content:''; position:absolute; left:-10.5px; top:20px; width:13px; height:13px;
+    border-radius:50%; background:#fff; border:3.5px solid var(--red)}
+  .stoplist .n{font-size:11px; font-weight:700; letter-spacing:.14em; color:var(--red)}
+  .stoplist .t{font-size:17.5px; font-weight:700}
+  .stoplist .g{font-size:12.5px; color:var(--muted); margin-top:1px}
+  .small{font-size:13px; color:var(--muted); line-height:1.6}
+  .banner{font-size:12.5px; background:#fdeef0; border:1px solid #f0c3cb; border-radius:8px; padding:10px 12px; line-height:1.55; margin-bottom:18px}
+  .chips{display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 4px}
+  .chips button{flex:none; padding:11px 16px; font-size:14px; background:#fff; color:var(--ink); border-color:var(--ink)}
+  .chips button:active{background:var(--zone)}
+  .dirlist{margin:8px 0 0; padding-left:22px; font-size:15.5px; line-height:1.65}
+  .dirlist li{margin-bottom:5px}
+  .toggle{display:flex; align-items:center; gap:10px; margin:16px 0; font-size:14.5px; font-weight:600}
+  .toggle button{flex:none; padding:10px 18px; font-size:14px}
+  .toggle button.on{background:var(--red); border-color:var(--red); color:#fff}
+  .taggrid{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:14px}
+  .tag{border:1.5px dashed var(--muted); border-radius:10px; padding:12px; text-align:center; background:#fff}
+  .tag .tn{font-size:11px; font-weight:700; letter-spacing:.14em; color:var(--red)}
+  .tag .tt{font-size:14.5px; font-weight:700; margin:4px 0 8px}
+  .tag svg{width:110px; height:110px}
+  .tag .url{font-family:monospace; font-size:9.5px; color:var(--muted); word-break:break-all; margin-top:6px}
+  .mapwrap{margin:18px 0}
+  .floorplan{width:100%; height:auto; background:#fff; border:1.5px solid var(--ink); border-radius:10px}
+  .zone{fill:var(--zone); stroke:var(--line); stroke-width:1}
+  .zonelabel{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif; font-size:8.5px; fill:var(--muted); letter-spacing:.03em}
+  .routeline{fill:none; stroke:var(--red); stroke-width:3.5; stroke-linecap:round; stroke-linejoin:round}
+  .pin{cursor:pointer}
+  .pin circle.face{fill:#fff; stroke:var(--ink); stroke-width:2}
+  .pin text{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif; font-weight:800; font-size:11px; fill:var(--ink); text-anchor:middle}
+  .pin.cur circle.face{fill:var(--red); stroke:var(--red)}
+  .pin.cur text{fill:#fff}
+  .pin.target circle.face{stroke:var(--red); stroke-width:3.5}
+  .pulse{fill:var(--red); opacity:.35; animation:pl 1.6s ease-out infinite}
+  @keyframes pl{0%{r:11; opacity:.4} 100%{r:24; opacity:0}}
+  @media (prefers-reduced-motion: reduce){ .pulse{animation:none} }
+  .stairmark{fill:var(--ink)}
+  .stairlabel{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif; font-weight:700; font-size:8px; fill:#fff; text-anchor:middle}
+  .floortabs{display:flex; gap:8px; margin:12px 0}
+  .floortabs button{padding:11px 6px; font-size:14.5px}
+  .floortabs button.on{background:var(--red); border-color:var(--red)}
+  .legend{font-size:12px; color:var(--muted); line-height:1.7}
+  footer{max-width:560px; margin:0 auto; padding:0 16px 30px; font-size:11.5px; color:var(--muted); line-height:1.6}
+  @media print{ header,.nav,.linebar,.noprint{display:none} }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="dot"></span>TAPPA</div>
+  <div class="prog" id="prog"></div>
+</header>
+<main id="app"></main>
+<footer>
+  TAPPA pilot — Philadelphia Museum of Art, Main Building (2600 Benjamin Franklin Parkway).
+  Demonstration only, not affiliated with the museum. Routes are computed live by the router
+  over the venue graph (data/museum_graph.json); map geometry and distances are schematic
+  estimates from the museum's published guide — to be calibrated on site.
+  Museum hours: Thu–Mon 10:00–17:00, Fri until 20:45 · Adults $30.
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script>
+/* TAPPA router — autonomous indoor navigation over the venue graph.
+   Pure functions, no DOM: runs in the browser demo and in Node tests.
+   Model: nodes (places) + weighted edges (walkable connections).
+   Position = the node whose tag the visitor last tapped (NFC/QR).
+   Routing = Dijkstra shortest path by metres; step-free mode excludes
+   edges with step_free:false (stairs) so routes use the elevator.
+*/
+(function (global) {
+  'use strict';
+
+  function buildIndex(graph) {
+    var nodes = {};
+    graph.nodes.forEach(function (n) { nodes[n.id] = n; });
+    var adj = {};
+    graph.nodes.forEach(function (n) { adj[n.id] = []; });
+    graph.edges.forEach(function (e) {
+      adj[e.a].push({ to: e.b, m: e.m, step_free: e.step_free !== false, via: e.via || 'corridor' });
+      adj[e.b].push({ to: e.a, m: e.m, step_free: e.step_free !== false, via: e.via || 'corridor' });
+    });
+    return { nodes: nodes, adj: adj };
+  }
+
+  /* Dijkstra. opts: { stepFree: boolean }
+     Returns { path:[ids], edges:[edge,...], distance_m, minutes } or null. */
+  function findRoute(graph, fromId, toId, opts) {
+    opts = opts || {};
+    var idx = buildIndex(graph);
+    if (!idx.nodes[fromId] || !idx.nodes[toId]) return null;
+    var dist = {}, prev = {}, visited = {};
+    dist[fromId] = 0;
+    while (true) {
+      var cur = null, best = Infinity;
+      for (var id in dist) {
+        if (!visited[id] && dist[id] < best) { best = dist[id]; cur = id; }
+      }
+      if (cur === null) break;
+      if (cur === toId) break;
+      visited[cur] = true;
+      idx.adj[cur].forEach(function (e) {
+        if (opts.stepFree && !e.step_free) return;
+        var nd = dist[cur] + e.m;
+        if (dist[e.to] === undefined || nd < dist[e.to]) {
+          dist[e.to] = nd;
+          prev[e.to] = { from: cur, edge: e };
+        }
+      });
+    }
+    if (dist[toId] === undefined) return null;
+    var path = [], edges = [], node = toId;
+    while (node !== fromId) {
+      path.unshift(node);
+      var p = prev[node];
+      edges.unshift(p.edge);
+      node = p.from;
+    }
+    path.unshift(fromId);
+    var minutes = Math.max(1, Math.round(dist[toId] / 72 * 2) / 2); /* ~1.2 m/s, 0.5 steps */
+    return { path: path, edges: edges, distance_m: Math.round(dist[toId]), minutes: minutes };
+  }
+
+  function bearing(a, b) {
+    /* screen coords: x right, y down. Returns degrees 0=N,90=E. */
+    var dx = b.x - a.x, dy = a.y - b.y;
+    var deg = Math.atan2(dx, dy) * 180 / Math.PI;
+    return (deg + 360) % 360;
+  }
+
+  function turnWord(prevDeg, deg) {
+    var d = ((deg - prevDeg + 540) % 360) - 180;
+    var ad = Math.abs(d);
+    if (ad <= 30) return 'Continue straight';
+    if (ad >= 165) return 'Turn back';
+    if (ad <= 75) return d > 0 ? 'Bear right' : 'Bear left';
+    return d > 0 ? 'Turn right' : 'Turn left';
+  }
+
+  /* Human turn-by-turn directions for a computed route. */
+  function directionsFor(graph, route) {
+    var idx = buildIndex(graph);
+    var nodes = idx.nodes, path = route.path, edges = route.edges;
+    var out = [];
+    out.push('Start at ' + nodes[path[0]].name + ' (Floor ' + nodes[path[0]].floor + ').');
+    var prevDeg = null;
+    for (var i = 0; i < edges.length; i++) {
+      var a = nodes[path[i]], b = nodes[path[i + 1]], e = edges[i];
+      if (e.via === 'stairs') {
+        out.push('Take the stairs ' + (b.floor > a.floor ? 'up' : 'down') + ' to Floor ' + b.floor + ' — ' + b.name + '.');
+        prevDeg = null;
+        continue;
+      }
+      if (e.via === 'elevator') {
+        out.push('Take the elevator ' + (b.floor > a.floor ? 'up' : 'down') + ' to Floor ' + b.floor + '.');
+        prevDeg = null;
+        continue;
+      }
+      if (a.floor !== b.floor) { /* safety net for unmarked vertical edges */
+        out.push('Go to Floor ' + b.floor + ' — ' + b.name + '.');
+        prevDeg = null;
+        continue;
+      }
+      var deg = bearing(a, b);
+      var verb = prevDeg === null ? 'Head toward' : turnWord(prevDeg, deg) + ' toward';
+      out.push(verb + ' ' + b.name + ' — about ' + e.m + ' m.');
+      prevDeg = deg;
+    }
+    var last = nodes[path[path.length - 1]];
+    var suffix = last.gallery && last.name.indexOf(last.gallery) === -1 ? ' (Gallery ' + last.gallery + ')' : '';
+    out.push('You have arrived: ' + last.name + suffix + '.');
+    return out;
+  }
+
+  /* Full line route: concatenate shortest paths between consecutive stops. */
+  function lineRoute(graph, stopNodeIds, opts) {
+    var full = null;
+    for (var i = 0; i < stopNodeIds.length - 1; i++) {
+      var leg = findRoute(graph, stopNodeIds[i], stopNodeIds[i + 1], opts);
+      if (!leg) return null;
+      if (!full) { full = { path: leg.path.slice(), edges: leg.edges.slice(), distance_m: leg.distance_m }; }
+      else {
+        full.path = full.path.concat(leg.path.slice(1));
+        full.edges = full.edges.concat(leg.edges);
+        full.distance_m += leg.distance_m;
+      }
+    }
+    full.minutes = Math.max(1, Math.round(full.distance_m / 72 * 2) / 2);
+    return full;
+  }
+
+  var api = { buildIndex: buildIndex, findRoute: findRoute, directionsFor: directionsFor, lineRoute: lineRoute };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  global.TappaRouter = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+const GRAPH = {"destinations": ["CAFE1", "CAFE2", "STORE1", "WC1", "DORR2", "PERIOD3", "ASIA1", "MOD1", "ENT-E", "WEST"], "edges": [{"a": "ENT-E", "b": "GSH1", "m": 26, "step_free": true}, {"a": "GSH1", "b": "ELEV1", "m": 8, "step_free": true}, {"a": "GSH1", "b": "J1", "m": 44, "step_free": true}, {"a": "GSH1", "b": "CAFE1", "m": 20, "step_free": true}, {"a": "GSH1", "b": "WC1", "m": 12, "step_free": true}, {"a": "J1", "b": "MOD1", "m": 11, "step_free": true}, {"a": "J1", "b": "ASIA1", "m": 37, "step_free": true}, {"a": "J1", "b": "G104", "m": 48, "step_free": true}, {"a": "J1", "b": "G100", "m": 71, "step_free": true}, {"a": "J1", "b": "WEST", "m": 86, "step_free": true}, {"a": "G104", "b": "G100", "m": 24, "step_free": true}, {"a": "WEST", "b": "G100", "m": 15, "step_free": true}, {"a": "WEST", "b": "STORE1", "m": 30, "step_free": true}, {"a": "STORE1", "b": "G100", "m": 14, "step_free": true}, {"a": "GSH2", "b": "ELEV2", "m": 8, "step_free": true}, {"a": "GSH2", "b": "J2", "m": 44, "step_free": true}, {"a": "GSH2", "b": "G211", "m": 33, "step_free": true}, {"a": "GSH2", "b": "CAFE2", "m": 21, "step_free": true}, {"a": "J2", "b": "G261", "m": 11, "step_free": true}, {"a": "J2", "b": "G273", "m": 52, "step_free": true}, {"a": "J2", "b": "DORR2", "m": 37, "step_free": true}, {"a": "G261", "b": "G273", "m": 50, "step_free": true}, {"a": "G273", "b": "G282", "m": 24, "step_free": true}, {"a": "GSH3", "b": "ELEV3", "m": 8, "step_free": true}, {"a": "GSH3", "b": "J3", "m": 44, "step_free": true}, {"a": "GSH3", "b": "G306", "m": 33, "step_free": true}, {"a": "J3", "b": "G364", "m": 17, "step_free": true}, {"a": "J3", "b": "G344", "m": 67, "step_free": true}, {"a": "J3", "b": "G347", "m": 53, "step_free": true}, {"a": "G344", "b": "G347", "m": 55, "step_free": true}, {"a": "J3", "b": "PERIOD3", "m": 66, "step_free": true}, {"a": "G306", "b": "PERIOD3", "m": 48, "step_free": true}, {"a": "GSH1", "b": "GSH2", "m": 15, "step_free": false, "via": "stairs"}, {"a": "GSH2", "b": "GSH3", "m": 15, "step_free": false, "via": "stairs"}, {"a": "ELEV1", "b": "ELEV2", "m": 6, "step_free": true, "via": "elevator"}, {"a": "ELEV2", "b": "ELEV3", "m": 6, "step_free": true, "via": "elevator"}], "lines": {"highlights": {"name": "Line 1 — Highlights", "stops": ["G100", "G104", "G211", "G261", "G273", "G282", "G306", "G344", "G347", "G364"]}}, "meta": {"address": "2600 Benjamin Franklin Parkway, Philadelphia, PA 19130", "coordinate_system": "Schematic plate per floor, 400x230 units, origin top-left. NOT to scale.", "sources": ["Museum's published Visitor Map & Gallery Guide (gallery numbering, entrances, amenities)", "philamuseum.org (hours, admission)"], "venue": "Philadelphia Museum of Art — Main Building", "version": "0.1-demo", "weights": "Edge weights (m) are estimates derived from the schematic plate (approx 0.5 m per unit) and the museum's published floor plan. CALIBRATE ON SITE before any production use."}, "nodes": [{"floor": 1, "id": "ENT-E", "name": "East Entrance", "type": "entrance", "x": 352, "y": 118}, {"floor": 1, "id": "WEST", "name": "West Entrance", "type": "entrance", "x": 28, "y": 118}, {"floor": 1, "id": "GSH1", "name": "Great Stair Hall", "type": "hall", "x": 287, "y": 118}, {"floor": 1, "id": "ELEV1", "name": "Elevator (Floor 1)", "type": "elevator", "x": 268, "y": 92}, {"floor": 1, "id": "J1", "name": "First Floor Crossing", "type": "junction", "x": 200, "y": 118}, {"floor": 1, "id": "MOD1", "name": "Modern & Contemporary Galleries", "type": "area", "x": 200, "y": 96}, {"floor": 1, "gallery": "100", "id": "G100", "name": "Gallery 100", "type": "gallery", "x": 58, "y": 100}, {"floor": 1, "gallery": "104", "id": "G104", "name": "Gallery 104", "type": "gallery", "x": 104, "y": 136}, {"floor": 1, "id": "STORE1", "name": "Design Store", "type": "store", "x": 84, "y": 78}, {"floor": 1, "id": "CAFE1", "name": "Stir Café", "type": "cafe", "x": 250, "y": 168}, {"floor": 1, "id": "WC1", "name": "Restrooms (Floor 1)", "type": "poi", "x": 287, "y": 150}, {"floor": 1, "id": "ASIA1", "name": "Asian Art Galleries", "type": "area", "x": 200, "y": 193}, {"floor": 2, "id": "GSH2", "name": "Great Stair Hall", "type": "hall", "x": 287, "y": 118}, {"floor": 2, "id": "ELEV2", "name": "Elevator (Floor 2)", "type": "elevator", "x": 268, "y": 92}, {"floor": 2, "id": "J2", "name": "Second Floor Crossing", "type": "junction", "x": 200, "y": 118}, {"floor": 2, "gallery": "211", "id": "G211", "name": "Gallery 211", "type": "gallery", "x": 352, "y": 100}, {"floor": 2, "gallery": "261", "id": "G261", "name": "Gallery 261", "type": "gallery", "x": 196, "y": 140}, {"floor": 2, "gallery": "273", "id": "G273", "name": "Gallery 273", "type": "gallery", "x": 96, "y": 140}, {"floor": 2, "gallery": "282", "id": "G282", "name": "Gallery 282", "type": "gallery", "x": 56, "y": 96}, {"floor": 2, "id": "CAFE2", "name": "Balcony Café", "type": "cafe", "x": 300, "y": 78}, {"floor": 2, "id": "DORR2", "name": "Dorrance Galleries (Special Exhibitions)", "type": "area", "x": 200, "y": 193}, {"floor": 3, "id": "GSH3", "name": "Great Stair Hall Balcony", "type": "hall", "x": 287, "y": 118}, {"floor": 3, "id": "ELEV3", "name": "Elevator (Floor 3)", "type": "elevator", "x": 268, "y": 92}, {"floor": 3, "id": "J3", "name": "Third Floor Crossing", "type": "junction", "x": 200, "y": 118}, {"floor": 3, "gallery": "306", "id": "G306", "name": "Gallery 306", "type": "gallery", "x": 352, "y": 100}, {"floor": 3, "gallery": "364", "id": "G364", "name": "Gallery 364", "type": "gallery", "x": 196, "y": 110}, {"floor": 3, "gallery": "344", "id": "G344", "name": "Gallery 344", "type": "gallery", "x": 66, "y": 100}, {"floor": 3, "gallery": "347", "id": "G347", "name": "Gallery 347", "type": "gallery", "x": 120, "y": 192}, {"floor": 3, "id": "PERIOD3", "name": "American Period Rooms", "type": "area", "x": 310, "y": 192}]};
+const STOPS = [{"stop": 1, "node": "G100", "gallery": "100", "floor_label": "First floor · West wing", "area": "American Art 1650–1850", "title": "Wampum Belt", "artist": "Lenape (Delaware) artist, likely", "year": "", "story": "Belts woven from shell beads were diplomatic instruments: they recorded agreements, alliances and speeches between the Lenape and their neighbours. Read the pattern as a document, not a decoration."}, {"stop": 2, "node": "G104", "gallery": "104", "floor_label": "First floor · West wing", "area": "American Art 1650–1850", "title": "Portrait of Yarrow Mamout", "artist": "Charles Willson Peale", "year": "1819", "story": "Mamout, an African Muslim brought to Maryland in slavery, bought his freedom and became a property owner in Georgetown. Peale painted him in 1819, when Mamout was said to be 103 years old — one of the earliest portraits of a named African American sitter."}, {"stop": 3, "node": "G211", "gallery": "211", "floor_label": "Second floor", "area": "American Art 1850–1950", "title": "The Annunciation", "artist": "Henry Ossawa Tanner", "year": "1898", "story": "Tanner, who studied in Philadelphia under Thomas Eakins, painted Mary as a young Palestinian girl in a humble interior — the angel is only a column of light. It was the first work by an African American artist acquired by this museum."}, {"stop": 4, "node": "G261", "gallery": "261", "floor_label": "Second floor", "area": "European Art 1850–1900", "title": "Japanese Footbridge", "artist": "Claude Monet", "year": "1899", "story": "Monet built the water garden at Giverny — pond, water lilies and this Japanese-style bridge — and then painted it obsessively. This canvas is from the first campaign on the motif, before the series dissolved into pure colour and reflection."}, {"stop": 5, "node": "G273", "gallery": "273", "floor_label": "Second floor", "area": "Modern Art", "title": "Sugar Cane", "artist": "Diego Rivera", "year": "1931", "story": "Rivera painted this portable fresco for his 1931 New York retrospective: workers cut and haul sugar cane under an overseer's watch. A monumental mural's politics, shrunk to a panel you can stand in front of."}, {"stop": 6, "node": "G282", "gallery": "282", "floor_label": "Second floor", "area": "Modern & Contemporary Art", "title": "Fountain", "artist": "Marcel Duchamp", "year": "1917 (replica 1964)", "story": "A factory urinal, signed 'R. Mutt', submitted to an exhibition that promised to hang everything. The original was lost; this authorised replica stands in the largest Duchamp collection in the world, bequeathed by Walter and Louise Arensberg."}, {"stop": 7, "node": "G306", "gallery": "306", "floor_label": "Third floor", "area": "European Art 1100–1500", "title": "The Crucifixion", "artist": "Rogier van der Weyden", "year": "c. 1460", "story": "Mary and John stand at the foot of the cross against a gold ground, every grief-stricken detail painted with jewel-like precision. One of the museum's greatest early Netherlandish works — slow down here, it rewards it."}, {"stop": 8, "node": "G344", "gallery": "344", "floor_label": "Third floor", "area": "Asian Art", "title": "Ceremonial Teahouse: Sunkaraku", "artist": "Ōgi Rodō", "year": "early 1900s", "story": "A complete teahouse — 'Sunkaraku', Evanescent Joys — designed by Ōgi Rodō, built in Japan and reassembled inside the museum with its garden. Architecture as artwork: you don't look at it, you enter its world."}, {"stop": 9, "node": "G347", "gallery": "347", "floor_label": "Third floor", "area": "Arms & Armor", "title": "Horse and Man Armors", "artist": "Wilhelm von Worms the Elder (horse) · Matthes Deutsch (man)", "year": "c. 1520s–1540s", "story": "A full bard for the horse and a field armor for its rider, both German, both made to be seen as much as to protect. Among the finest armors in the Western Hemisphere — and the heaviest 'outfit' on this tour."}, {"stop": 10, "node": "G364", "gallery": "364", "floor_label": "Third floor", "area": "European Art 1500–1850", "title": "The Last Drop (The Gay Cavalier)", "artist": "Judith Leyster", "year": "c. 1639", "story": "A drinker raises his glass while a skeleton holds an hourglass over his shoulder: enjoy it now, time is running out. Leyster, one of the few women masters of the Dutch Golden Age, signed it with her star monogram."}];
+const R = window.TappaRouter;
+const app = document.getElementById('app');
+const prog = document.getElementById('prog');
+const total = STOPS.length;
+const NODE = {}; GRAPH.nodes.forEach(n => NODE[n.id] = n);
+const STOPNODES = GRAPH.lines.highlights.stops;
+let position = 'ENT-E';       /* the visitor's last tapped node */
+let stepFree = false;
+let activeRoute = null;       /* last computed route (for the map view) */
+
+const ZONES = {
+  1: [ {x:16,y:64,w:128,h:104,label:'American Art 1650–1850 · G. 100–108'},
+       {x:152,y:64,w:104,h:104,label:'Modern & Contemporary · G. 150s'},
+       {x:262,y:64,w:52,h:104,label:'Great Stair Hall'},
+       {x:322,y:64,w:62,h:104,label:'East Entrance'},
+       {x:16,y:176,w:368,h:34,label:'Asian · African Art · Prints, Drawings & Photographs'} ],
+  2: [ {x:16,y:64,w:110,h:104,label:'Modern & Contemporary · G. 270–288'},
+       {x:134,y:64,w:120,h:104,label:'European Art 1850–1900 · G. 250–268'},
+       {x:262,y:64,w:52,h:104,label:'Great Stair Hall'},
+       {x:322,y:64,w:62,h:104,label:'American Art 1850–1950 · G. 200–224'},
+       {x:16,y:176,w:368,h:34,label:'Dorrance Galleries — Special Exhibitions'} ],
+  3: [ {x:16,y:64,w:110,h:104,label:'Asian Art · G. 330–344'},
+       {x:134,y:64,w:120,h:104,label:'European Art 1500–1850 · G. 350–377'},
+       {x:262,y:64,w:52,h:104,label:'Great Stair Hall Balcony'},
+       {x:322,y:64,w:62,h:104,label:'European Art 1100–1500 · G. 300–328'},
+       {x:16,y:176,w:368,h:34,label:'Arms & Armor · G. 345–349 · American Period Rooms'} ]
+};
+
+function segmentsOnFloor(path, f){
+  const segs = []; let cur = [];
+  path.forEach(id => {
+    const n = NODE[id];
+    if (n.floor === f) { cur.push([n.x, n.y]); }
+    else if (cur.length) { segs.push(cur); cur = []; }
+  });
+  if (cur.length) segs.push(cur);
+  return segs.filter(s => s.length > 1);
+}
+function floorsInPath(path){
+  const seen = []; path.forEach(id => { const f = NODE[id].floor; if (!seen.includes(f)) seen.push(f); }); return seen;
+}
+
+function svgMap(f, opts){
+  opts = opts || {};
+  let s = '<svg class="floorplan" viewBox="0 0 400 230" role="img" aria-label="Floor '+f+' schematic map">';
+  ZONES[f].forEach(z => {
+    s += '<rect class="zone" x="'+z.x+'" y="'+z.y+'" width="'+z.w+'" height="'+z.h+'" rx="4"/>';
+    const words = z.label.split(' '); let lines = [''], li = 0;
+    words.forEach(w => { if ((lines[li]+' '+w).length > 26) { lines.push(w); li++; } else { lines[li] = (lines[li]+' '+w).trim(); } });
+    lines.forEach((ln, j) => { s += '<text class="zonelabel" x="'+(z.x+6)+'" y="'+(z.y+14+j*10)+'">'+ln+'</text>'; });
+  });
+  if (opts.path) segmentsOnFloor(opts.path, f).forEach(seg => {
+    s += '<polyline class="routeline" points="'+seg.map(p => p[0]+','+p[1]).join(' ')+'"/>';
+  });
+  const gsh = GRAPH.nodes.find(n => n.floor === f && n.type === 'hall');
+  if (gsh) s += '<rect class="stairmark" x="'+(gsh.x-16)+'" y="'+(gsh.y-9)+'" width="32" height="18" rx="3"/>'+
+                '<text class="stairlabel" x="'+gsh.x+'" y="'+(gsh.y+3)+'">STAIRS</text>';
+  STOPNODES.forEach((id, i) => {
+    const n = NODE[id]; if (n.floor !== f) return;
+    const cls = 'pin' + (opts.current === id ? ' cur' : '') + (opts.target === id ? ' target' : '');
+    if (opts.current === id) s += '<circle class="pulse" cx="'+n.x+'" cy="'+n.y+'" r="11"/>';
+    s += '<g class="'+cls+'" onclick="tapStop('+(i+1)+')"><circle class="face" cx="'+n.x+'" cy="'+n.y+'" r="11"/>'+
+         '<circle cx="'+n.x+'" cy="'+n.y+'" r="24" fill="transparent"/>'+
+         '<text x="'+n.x+'" y="'+(n.y+4)+'">'+(i+1)+'</text></g>';
+  });
+  return s + '</svg>';
+}
+
+function linebarHTML(cur){
+  let h = '<div class="linebar">';
+  for (let i = 0; i < total; i++) {
+    h += '<div class="stn '+(i===cur?'cur':(i<cur?'done':''))+'" onclick="tapStop('+(i+1)+')"></div>';
+    if (i < total-1) h += '<div class="seg '+(i<cur?'done':'')+'"></div>';
+  }
+  return h + '</div>';
+}
+function go(hash){ location.hash = hash; render(); window.scrollTo(0,0); }
+function tapStop(n){ position = STOPNODES[n-1]; go('#s' + n); }
+function goHome(){ go(''); }
+function goMap(f){ go('#map' + (f || NODE[position].floor)); }
+function navigateTo(id){ go('#nav:' + id); }
+function setStepFree(v){ stepFree = v; render(); }
+
+function render(){
+  const h = location.hash;
+  const m = h.match(/^#s(\d+)$/);
+  const mm = h.match(/^#map([123])$/);
+  const mn = h.match(/^#nav:([A-Za-z0-9-]+)$/);
+  if (h === '#tags') { renderTags(); prog.textContent = 'Test tags'; return; }
+  if (h === '#done') { renderDone(); prog.textContent = 'Complete'; return; }
+  if (mm) { renderMap(parseInt(mm[1], 10)); return; }
+  if (mn && NODE[mn[1]]) { renderNav(mn[1]); return; }
+  if (m) { const n = parseInt(m[1], 10); if (n >= 1 && n <= total) { renderStop(n-1); return; } }
+  renderHome(); prog.textContent = '';
+}
+
+function renderHome(){
+  let list = '';
+  STOPS.forEach((s, i) => {
+    list += '<li onclick="tapStop('+(i+1)+')"><div class="n">STOP '+(i+1)+' · GALLERY '+s.gallery+'</div>'+
+            '<div class="t">'+s.title+'</div><div class="g">'+s.artist+(s.year?' · '+s.year:'')+' — '+s.area+'</div></li>';
+  });
+  let chips = '';
+  GRAPH.destinations.forEach(id => { chips += '<button onclick="navigateTo(\''+id+'\')">'+NODE[id].name+'</button>'; });
+  app.innerHTML =
+    '<div class="banner">PILOT — In the museum, each stop opens by tapping an NFC tag or scanning a QR code. '+
+    'Here, tapping a stop sets your position there — and every route is computed from that point by the router.</div>'+
+    '<div class="kicker">Philadelphia Museum of Art · Line 1</div>'+
+    '<h1>The Highlights Line</h1>'+
+    '<p class="story">Ten must-see works, one line — and a navigator that can take you anywhere in the building from wherever you are.</p>'+
+    '<div class="meta"><span>10 stops</span><span>3 floors</span><span>Computed routes</span><span>Step-free option</span></div>'+
+    '<div class="nav"><button onclick="tapStop(1)">Start the tour</button>'+
+    '<button class="ghost" onclick="goMap()">Map & route</button></div>'+
+    '<ul class="stoplist">'+list+'</ul>'+
+    '<div class="kicker">Go anywhere — from '+NODE[position].name+'</div>'+
+    '<div class="chips">'+chips+'</div>'+
+    '<div class="nav"><button class="ghost" onclick="go(\'#tags\')">Print test tags</button></div>';
+}
+
+function renderStop(i){
+  const s = STOPS[i], nodeId = STOPNODES[i];
+  prog.textContent = 'Stop ' + (i+1) + ' of ' + total;
+  const isLast = i === total-1;
+  let nextHTML = '';
+  if (!isLast) {
+    const leg = R.findRoute(GRAPH, nodeId, STOPNODES[i+1], {stepFree});
+    activeRoute = leg;
+    const fl = floorsInPath(leg.path);
+    let maps = '';
+    fl.forEach(f => { maps += '<div class="kicker" style="margin-top:12px">Route · Floor '+f+'</div>' + svgMap(f, {path: leg.path, current: nodeId, target: STOPNODES[i+1]}); });
+    nextHTML =
+      '<div class="mapwrap"><div class="kicker">You are here · the computed route to stop '+(i+2)+'</div>'+maps+
+      '<div class="legend">Route computed by the router over the building graph: <b>'+leg.distance_m+' m · ~'+leg.minutes+' min</b>'+(stepFree?' · step-free (elevator)':'')+'. Schematic map, not to scale.</div></div>'+
+      '<div class="nextbox"><div class="kicker">Next stop · Gallery '+STOPS[i+1].gallery+'</div>'+
+      '<p>'+STOPS[i+1].title+' — '+leg.distance_m+' m away.</p>'+
+      '<div class="nav"><button onclick="navigateTo(\''+STOPNODES[i+1]+'\')">Navigate to stop '+(i+2)+' →</button></div></div>';
+  } else {
+    nextHTML = '<div class="nextbox"><div class="kicker">End of the line</div><p>'+s.story.split('.').pop()+'</p>'+
+      '<div class="nav"><button onclick="go(\'#done\')">Finish ✓</button></div></div>';
+  }
+  app.innerHTML =
+    '<div class="stopnum"><div class="n">'+(i+1)+'</div>'+
+    '<div><div class="kicker">Line 1 · Gallery '+s.gallery+'</div>'+
+    '<div class="artist">'+s.floor_label+'</div></div></div>'+
+    '<h2>'+s.title+'</h2>'+
+    '<div class="artist">'+s.artist+(s.year?' · '+s.year:'')+'</div>'+
+    '<div class="meta"><span>'+s.area+'</span></div>'+
+    '<p class="story">'+s.story+'</p>'+
+    nextHTML+
+    linebarHTML(i)+
+    '<div class="nav">'+
+    (i>0 ? '<button class="ghost" onclick="tapStop('+i+')">← Previous</button>' : '<button class="ghost" onclick="goHome()">Overview</button>')+
+    (isLast ? '<button class="ghost" onclick="goMap()">Full map</button>'
+            : '<button onclick="tapStop('+(i+2)+')">I\u2019m at the next stop →</button>')+
+    '</div>';
+}
+
+function renderNav(destId){
+  const dest = NODE[destId];
+  prog.textContent = 'Navigate';
+  if (position === destId) {
+    app.innerHTML = '<div class="kicker">Navigator</div><h2>You are already here</h2>'+
+      '<p class="story">'+dest.name+' — this is your current position (your last tap).</p>'+
+      '<div class="nav"><button onclick="goHome()">Back to the line</button></div>';
+    return;
+  }
+  const route = R.findRoute(GRAPH, position, destId, {stepFree});
+  activeRoute = route;
+  if (!route) {
+    app.innerHTML = '<div class="kicker">Navigator</div><h2>No route found</h2>'+
+      '<p class="story">There is no walkable path from '+NODE[position].name+' to '+dest.name+' in the current graph data.</p>'+
+      '<div class="nav"><button onclick="goHome()">Back</button></div>';
+    return;
+  }
+  const fl = floorsInPath(route.path);
+  let maps = '';
+  fl.forEach(f => { maps += '<div class="kicker" style="margin-top:12px">Floor '+f+'</div>' +
+    svgMap(f, {path: route.path, current: position, target: destId}); });
+  const dirs = R.directionsFor(GRAPH, route).map(d => '<li>'+d+'</li>').join('');
+  app.innerHTML =
+    '<div class="kicker">Navigator · from '+NODE[position].name+'</div>'+
+    '<h2>To '+dest.name+'</h2>'+
+    '<div class="meta"><span>'+route.distance_m+' m</span><span>~'+route.minutes+' min</span><span>'+fl.length+' floor'+(fl.length>1?'s':'')+'</span></div>'+
+    '<div class="toggle">Step-free route (elevator, no stairs) '+
+    '<button class="'+(stepFree?'on':'ghost')+'" onclick="setStepFree('+(!stepFree)+')">'+(stepFree?'ON':'OFF')+'</button></div>'+
+    maps+
+    '<div class="kicker" style="margin-top:16px">Turn by turn</div>'+
+    '<ol class="dirlist">'+dirs+'</ol>'+
+    '<div class="warn">Directions are generated by the router from the venue graph — distances are schematic estimates, to be calibrated on site.</div>'+
+    '<div class="nav"><button onclick="arrive(\''+destId+'\')">Arrived — end navigation</button>'+
+    '<button class="ghost" onclick="goHome()">Cancel</button></div>';
+}
+function arrive(id){ position = id; goHome(); }
+
+function renderMap(f){
+  prog.textContent = 'Map · you are at ' + NODE[position].name;
+  const line = R.lineRoute(GRAPH, STOPNODES, {stepFree});
+  activeRoute = line;
+  let tabs = '';
+  [1,2,3].forEach(n => { tabs += '<button class="'+(n===f?'on':'ghost')+'" onclick="goMap('+n+')">Floor '+n+'</button>'; });
+  app.innerHTML =
+    '<div class="kicker">Building map · Line 1</div><h2>Follow the red line</h2>'+
+    '<p class="small">The whole line, computed leg by leg over the building graph ('+line.distance_m+' m of walking). '+
+    'Tap a numbered stop to go there. You are at: <b>'+NODE[position].name+'</b>.</p>'+
+    '<div class="floortabs">'+tabs+'</div>'+
+    svgMap(f, {path: line.path, current: position})+
+    '<div class="legend">Red line: the computed route on this floor · STAIRS: floor changes · Schematic map — not to scale, positions to be verified on site.</div>'+
+    '<div class="nav"><button onclick="tapStop(1)">Start the tour</button>'+
+    '<button class="ghost" onclick="goHome()">All stops</button></div>';
+}
+
+function renderDone(){
+  app.innerHTML =
+    '<div class="kicker">End of the line</div><h1>You saw the ten.</h1>'+
+    '<p class="story">From a Lenape wampum belt to Duchamp\u2019s urinal and Leyster\u2019s skeleton with an hourglass — '+
+    'the museum\u2019s greatest hits, in one line, routed by the building itself.</p>'+
+    '<div class="nav"><button onclick="goHome()">Back to the start</button>'+
+    '<button class="ghost" onclick="goMap()">See the route</button></div>';
+}
+
+function renderTags(){
+  const base = location.origin + location.pathname;
+  let cards = '';
+  STOPS.forEach((s, i) => {
+    cards += '<div class="tag"><div class="tn">TAPPA · STOP '+(i+1)+' · GALLERY '+s.gallery+'</div>'+
+             '<div class="tt">'+s.title+'</div><div id="qr'+i+'"></div>'+
+             '<div class="url">'+base+'#s'+(i+1)+'</div></div>';
+  });
+  app.innerHTML =
+    '<div class="kicker">Field test</div><h2>Printable test tags</h2>'+
+    '<p class="small">Print this page, cut out the tags and place them at the gallery entrances. '+
+    'Scanning one opens its stop and sets the visitor\u2019s position — the same address an NFC tag would carry.</p>'+
+    '<div class="taggrid">'+cards+'</div>'+
+    '<div class="nav noprint"><button class="ghost" onclick="goHome()">Back</button>'+
+    '<button onclick="window.print()">Print</button></div>';
+  STOPS.forEach((s, i) => {
+    const qr = qrcode(0,'M'); qr.addData(base + '#s' + (i+1)); qr.make();
+    document.getElementById('qr'+i).innerHTML = qr.createSvgTag({cellSize:3, margin:4, scalable:true});
+  });
+}
+window.addEventListener('hashchange', render);
+render();
+</script>
+</body>
+</html>
