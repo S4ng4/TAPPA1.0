@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="TAPPA — Tap-based indoor museum wayfinder for the Philadelphia Museum of Art. Line 1 Highlights, live computed floorplan routes, step-free elevator navigation, and printable NFC/QR test tags.">
+<meta name="theme-color" content="#fdfdfa">
+<meta property="og:title" content="TAPPA — Philadelphia Museum of Art · Highlights Line">
+<meta property="og:description" content="Tap-based indoor wayfinding over a live building graph. No app, no GPS, no accounts.">
+<meta property="og:type" content="website">
+<title>TAPPA — Philadelphia Museum of Art · Highlights Line</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='7' fill='%23c8102e'/></svg>">
+<style>__STYLES_CSS__</style>
+</head>
+<body>
+<a class="skiplink" href="#app" id="skip-to-main">Skip to content</a>
+<header class="topbar" role="banner">
+  <div class="topbar-inner fb">
+    <a href="#" class="brand" id="brand-home" aria-label="TAPPA home — The Highlights Line"><span class="dot" aria-hidden="true"></span>TAPPA</a>
+    <button type="button" class="pb pos-pill" id="btn-wayfinder" aria-haspopup="dialog" aria-controls="wayfinder-sheet" aria-expanded="false">
+      <span class="pos-dot" aria-hidden="true"></span>
+      <span class="pos-copy"><span class="pos-name" id="header-pos-name">East Entrance</span><span class="pos-meta tn" id="header-pos-meta">F1</span></span>
+      <svg class="pos-chev" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+</header>
+<main id="app" tabindex="-1"></main>
+<div id="thumbbar-slot"></div>
+<footer id="site-footer" role="contentinfo"></footer>
+<div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+<div id="wayfinder-backdrop" class="sbd" hidden></div>
+<section id="wayfinder-sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
+  <div class="shd fb">
+    <div><div class="k">Wayfinder · Tap to re-localise</div><h2 id="sheet-title">Where are you?</h2></div>
+    <button type="button" class="pb scls" id="btn-sheet-close" aria-label="Close wayfinder"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 4l10 10M14 4L4 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+  </div>
+  <div class="sbdy" id="sheet-body"></div>
+</section>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script>__ROUTER_JS__</script>
+<script>const GRAPH=__GRAPH_JSON__,STOPS=__STOPS_JSON__;__APP_JS__</script>
+</body>
+</html>

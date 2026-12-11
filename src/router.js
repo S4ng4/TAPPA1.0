@@ -1,132 +1,125 @@
-/* TAPPA router — autonomous indoor navigation over the venue graph.
-   Pure functions, no DOM: runs in the browser demo and in Node tests.
-   Model: nodes (places) + weighted edges (walkable connections).
-   Position = the node whose tag the visitor last tapped (NFC/QR).
-   Routing = Dijkstra shortest path by metres; step-free mode excludes
-   edges with step_free:false (stairs) so routes use the elevator.
-*/
-(function (global) {
+/* TAPPA router — pure indoor navigation over the venue graph (browser + Node). */
+(g => {
   'use strict';
+  const N = () => Object.create(null);
 
-  function buildIndex(graph) {
-    var nodes = {};
-    graph.nodes.forEach(function (n) { nodes[n.id] = n; });
-    var adj = {};
-    graph.nodes.forEach(function (n) { adj[n.id] = []; });
-    graph.edges.forEach(function (e) {
-      adj[e.a].push({ to: e.b, m: e.m, step_free: e.step_free !== false, via: e.via || 'corridor' });
-      adj[e.b].push({ to: e.a, m: e.m, step_free: e.step_free !== false, via: e.via || 'corridor' });
+  function buildIndex(gr) {
+    const nodes = N(), adj = N();
+    gr.nodes.forEach(n => { nodes[n.id] = n; adj[n.id] = []; });
+    gr.edges.forEach(e => {
+      if (!adj[e.a] || !adj[e.b]) return;
+      const sf = e.step_free !== false, v = e.via || 'corridor';
+      adj[e.a].push({ to: e.b, m: e.m, step_free: sf, via: v });
+      adj[e.b].push({ to: e.a, m: e.m, step_free: sf, via: v });
     });
-    return { nodes: nodes, adj: adj };
+    return { nodes, adj };
   }
 
-  /* Dijkstra. opts: { stepFree: boolean }
-     Returns { path:[ids], edges:[edge,...], distance_m, minutes } or null. */
-  function findRoute(graph, fromId, toId, opts) {
-    opts = opts || {};
-    var idx = buildIndex(graph);
-    if (!idx.nodes[fromId] || !idx.nodes[toId]) return null;
-    var dist = {}, prev = {}, visited = {};
+  function findRoute(gr, fromId, toId, o) {
+    o = o || {};
+    const { nodes, adj } = buildIndex(gr);
+    if (!nodes[fromId] || !nodes[toId]) return null;
+    const dist = N(), prev = N(), vis = N();
     dist[fromId] = 0;
-    while (true) {
-      var cur = null, best = Infinity;
-      for (var id in dist) {
-        if (!visited[id] && dist[id] < best) { best = dist[id]; cur = id; }
-      }
-      if (cur === null) break;
-      if (cur === toId) break;
-      visited[cur] = true;
-      idx.adj[cur].forEach(function (e) {
-        if (opts.stepFree && !e.step_free) return;
-        var nd = dist[cur] + e.m;
-        if (dist[e.to] === undefined || nd < dist[e.to]) {
-          dist[e.to] = nd;
-          prev[e.to] = { from: cur, edge: e };
-        }
+    for (;;) {
+      let cur = null, best = Infinity;
+      for (const id in dist) if (!vis[id] && dist[id] < best) { best = dist[id]; cur = id; }
+      if (cur === null || cur === toId) break;
+      vis[cur] = 1;
+      adj[cur].forEach(e => {
+        if (o.stepFree && !e.step_free) return;
+        const nd = dist[cur] + e.m;
+        if (dist[e.to] === undefined || nd < dist[e.to]) { dist[e.to] = nd; prev[e.to] = { f: cur, e }; }
       });
     }
     if (dist[toId] === undefined) return null;
-    var path = [], edges = [], node = toId;
-    while (node !== fromId) {
-      path.unshift(node);
-      var p = prev[node];
-      edges.unshift(p.edge);
-      node = p.from;
+    const path = [], edges = [];
+    for (let u = toId; u !== fromId;) {
+      path.unshift(u);
+      const p = prev[u];
+      edges.unshift(p.e);
+      u = p.f;
     }
     path.unshift(fromId);
-    var minutes = Math.max(1, Math.round(dist[toId] / 72 * 2) / 2); /* ~1.2 m/s, 0.5 steps */
-    return { path: path, edges: edges, distance_m: Math.round(dist[toId]), minutes: minutes };
+    return { path, edges, distance_m: Math.round(dist[toId]), minutes: Math.max(1, Math.round(dist[toId] / 36) / 2) };
   }
 
-  function bearing(a, b) {
-    /* screen coords: x right, y down. Returns degrees 0=N,90=E. */
-    var dx = b.x - a.x, dy = a.y - b.y;
-    var deg = Math.atan2(dx, dy) * 180 / Math.PI;
-    return (deg + 360) % 360;
+  const bearing = (a, b) => (Math.atan2(b.x - a.x, a.y - b.y) * 180 / Math.PI + 360) % 360;
+
+  function turn(p, d) {
+    const x = ((d - p + 540) % 360) - 180, a = Math.abs(x);
+    if (a <= 30) return ['straight', 'Continue straight'];
+    if (a >= 165) return ['back', 'Turn back'];
+    if (a <= 75) return x > 0 ? ['bear-right', 'Bear right'] : ['bear-left', 'Bear left'];
+    return x > 0 ? ['right', 'Turn right'] : ['left', 'Turn left'];
   }
 
-  function turnWord(prevDeg, deg) {
-    var d = ((deg - prevDeg + 540) % 360) - 180;
-    var ad = Math.abs(d);
-    if (ad <= 30) return 'Continue straight';
-    if (ad >= 165) return 'Turn back';
-    if (ad <= 75) return d > 0 ? 'Bear right' : 'Bear left';
-    return d > 0 ? 'Turn right' : 'Turn left';
-  }
+  const mk = (kind, tr, a, b, floorsPassed, dm, edgeIndices, text) => ({
+    kind, turn: tr, fromId: a.id, toId: b.id, fromFloor: a.floor, toFloor: b.floor,
+    floorsPassed, distance_m: Math.round(dm), edgeIndices, text
+  });
 
-  /* Human turn-by-turn directions for a computed route. */
-  function directionsFor(graph, route) {
-    var idx = buildIndex(graph);
-    var nodes = idx.nodes, path = route.path, edges = route.edges;
-    var out = [];
-    out.push('Start at ' + nodes[path[0]].name + ' (Floor ' + nodes[path[0]].floor + ').');
-    var prevDeg = null;
-    for (var i = 0; i < edges.length; i++) {
-      var a = nodes[path[i]], b = nodes[path[i + 1]], e = edges[i];
-      if (e.via === 'stairs') {
-        out.push('Take the stairs ' + (b.floor > a.floor ? 'up' : 'down') + ' to Floor ' + b.floor + ' — ' + b.name + '.');
-        prevDeg = null;
+  function stepsFor(gr, rt) {
+    if (!rt?.path?.length) return [];
+    const { nodes } = buildIndex(gr), path = rt.path, edges = rt.edges || [], out = [], f0 = nodes[path[0]];
+    if (!f0) return [];
+    out.push(mk('start', null, f0, f0, 0, 0, [], `Start at ${f0.name} (Floor ${f0.floor}).`));
+    let pd = null;
+    for (let i = 0; i < edges.length; i++) {
+      const a = nodes[path[i]], b = nodes[path[i + 1]], e = edges[i];
+      if (!a || !b) continue;
+      if (e.via === 'stairs' || e.via === 'elevator') {
+        const md = e.via, idxs = [i];
+        let tm = e.m, end = b;
+        while (i + 1 < edges.length && edges[i + 1].via === md) {
+          const na = nodes[path[i + 1]], nb = nodes[path[i + 2]];
+          if (!na || !nb || (end.floor - a.floor) * (nb.floor - na.floor) < 0) break;
+          i++; tm += edges[i].m; idxs.push(i); end = nb;
+        }
+        const fp = Math.abs(end.floor - a.floor), dir = fp ? (end.floor > a.floor ? ' up' : ' down') : '';
+        const span = fp > 1 ? ` ${fp} floors` : '';
+        const txt = md === 'stairs'
+          ? `Take the stairs${dir}${span} to Floor ${end.floor} — ${end.name}.`
+          : `Take the elevator${dir}${span} to Floor ${end.floor}.`;
+        out.push(mk(md, null, a, end, fp, tm, idxs, txt));
+        pd = null;
         continue;
       }
-      if (e.via === 'elevator') {
-        out.push('Take the elevator ' + (b.floor > a.floor ? 'up' : 'down') + ' to Floor ' + b.floor + '.');
-        prevDeg = null;
+      if (a.floor !== b.floor) {
+        out.push(mk('corridor', null, a, b, Math.abs(b.floor - a.floor), e.m, [i], `Go to Floor ${b.floor} — ${b.name}.`));
+        pd = null;
         continue;
       }
-      if (a.floor !== b.floor) { /* safety net for unmarked vertical edges */
-        out.push('Go to Floor ' + b.floor + ' — ' + b.name + '.');
-        prevDeg = null;
-        continue;
-      }
-      var deg = bearing(a, b);
-      var verb = prevDeg === null ? 'Head toward' : turnWord(prevDeg, deg) + ' toward';
-      out.push(verb + ' ' + b.name + ' — about ' + e.m + ' m.');
-      prevDeg = deg;
+      const deg = bearing(a, b), t = pd === null ? ['head', 'Head'] : turn(pd, deg);
+      out.push(mk('corridor', t[0], a, b, 0, e.m, [i], `${pd === null ? 'Head toward' : t[1] + ' toward'} ${b.name} — about ${e.m} m.`));
+      pd = deg;
     }
-    var last = nodes[path[path.length - 1]];
-    var suffix = last.gallery && last.name.indexOf(last.gallery) === -1 ? ' (Gallery ' + last.gallery + ')' : '';
-    out.push('You have arrived: ' + last.name + suffix + '.');
+    const last = nodes[path[path.length - 1]];
+    if (last) {
+      const suf = last.gallery && !last.name.includes(last.gallery) ? ` (Gallery ${last.gallery})` : '';
+      out.push(mk('arrive', null, last, last, 0, 0, [], `You have arrived: ${last.name}${suf}.`));
+    }
     return out;
   }
 
-  /* Full line route: concatenate shortest paths between consecutive stops. */
-  function lineRoute(graph, stopNodeIds, opts) {
-    var full = null;
-    for (var i = 0; i < stopNodeIds.length - 1; i++) {
-      var leg = findRoute(graph, stopNodeIds[i], stopNodeIds[i + 1], opts);
+  const directionsFor = (gr, rt) => stepsFor(gr, rt).map(s => s.text);
+
+  function lineRoute(gr, ids, o) {
+    if (!ids?.length) return null;
+    if (ids.length === 1) return buildIndex(gr).nodes[ids[0]] ? { path: [ids[0]], edges: [], distance_m: 0, minutes: 0 } : null;
+    let full = null;
+    for (let i = 0; i < ids.length - 1; i++) {
+      const leg = findRoute(gr, ids[i], ids[i + 1], o);
       if (!leg) return null;
-      if (!full) { full = { path: leg.path.slice(), edges: leg.edges.slice(), distance_m: leg.distance_m }; }
-      else {
-        full.path = full.path.concat(leg.path.slice(1));
-        full.edges = full.edges.concat(leg.edges);
-        full.distance_m += leg.distance_m;
-      }
+      if (!full) full = { path: leg.path.slice(), edges: leg.edges.slice(), distance_m: leg.distance_m };
+      else { full.path = full.path.concat(leg.path.slice(1)); full.edges = full.edges.concat(leg.edges); full.distance_m += leg.distance_m; }
     }
-    full.minutes = Math.max(1, Math.round(full.distance_m / 72 * 2) / 2);
+    full.minutes = Math.max(1, Math.round(full.distance_m / 36) / 2);
     return full;
   }
 
-  var api = { buildIndex: buildIndex, findRoute: findRoute, directionsFor: directionsFor, lineRoute: lineRoute };
+  const api = { buildIndex, findRoute, stepsFor, directionsFor, lineRoute };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  global.TappaRouter = api;
+  g.TappaRouter = api;
 })(typeof window !== 'undefined' ? window : globalThis);
+
