@@ -297,6 +297,12 @@ def build() -> int:
 
     via_code = {"stairs": "s", "elevator": "e"}
     type_code = {"entrance": "n", "poi": "p", "area": "a", "elevator": "v", "hall": "h", "junction": "j", "gallery": "g", "store": "s", "cafe": "c"}
+    pal = []
+    def p_col(c):
+        if c not in pal:
+            pal.append(c)
+        return pal.index(c)
+
     packed_graph = [
         {
             k: v for k, v in graph.get("meta", {}).items()
@@ -318,6 +324,13 @@ def build() -> int:
         ],
         graph["lines"],
         graph["destinations"],
+        [
+            [z["f"], z["n"], z["d"], p_col(z["c"]), z["b"][0], z["b"][1], z["b"][2], z["b"][3], z["node"]]
+            + ([z["r"][0], z["r"][1]] if "r" in z else ([0, 0] if "e" in z else []))
+            + ([z["e"]] if "e" in z else [])
+            for z in graph.get("zones3d", [])
+        ],
+        pal,
     ]
     packed_stops = [
         [s["stop"], s["node"], s["gallery"], s["floor_label"], s["area"], s["title"], s["artist"], s["year"], s["story"]]

@@ -1,483 +1,371 @@
 (() => {
   'use strict';
   const D = document, W = window, L = location, R = W.TappaRouter, G = GRAPH, S = STOPS;
-  const $ = id => D.getElementById(id), M = o => Object.assign(Object.create(null), o || {});
-  const app = $('app'), thm = $('thumbbar-slot'), foot = $('site-footer'), live = $('live-status');
-  const wf = $('btn-wayfinder'), pNm = $('header-pos-name'), pMt = $('header-pos-meta');
-  const bd = $('wayfinder-backdrop'), sh = $('wayfinder-sheet'), sBd = $('sheet-body'), cBt = $('btn-sheet-close');
-  const bg = [D.querySelector('header'), app, thm, foot];
+  const $ = id => D.getElementById(id), M = o => Object.assign(Object.create(null), o || {}), on = (el, ev, fn) => el.addEventListener(ev, fn);
+  const app = $('app'), cW = $('canvas-wrap'), m2 = $('map2d-wrap'), fT = $('floor-tabs'), sIn = $('search-input'), sRs = $('search-results'), live = $('live-status');
+  const wf = $('btn-wayfinder'), pNm = $('header-pos-name'), pMt = $('header-pos-meta'), rSf = $('btn-stepfree'), rVm = $('btn-viewmode');
+  const bd = $('wayfinder-backdrop'), sh = $('wayfinder-sheet'), sBd = $('sheet-body'), cBt = $('btn-sheet-close'), bg = [D.querySelector('header'), $('stage'), $('hud-rail'), app];
 
   const ND = M(), SI = M();
   G.nodes.forEach(n => { ND[n.id] = n; });
-  const FL = [...new Set(G.nodes.map(n => n.floor))].sort((a, b) => a - b);
-  const fL = f => f === 0 ? 'G' : String(f);
-  const LN = G.lines[Object.keys(G.lines)[0]], SN = LN.stops, tot = S.length;
+  const FL = [...new Set(G.nodes.map(n => n.floor))].sort((a, b) => a - b), fL = f => f ? String(f) : 'G';
+  const LN = G.lines[Object.keys(G.lines)[0]], SN = LN.stops, tot = S.length, Z3 = G.zones3d || [];
   SN.forEach((id, i) => { SI[id] = i; });
+  const PI = ['58e04fba7a35231a50c3ab1718ab93ece183e4bd', 'f051b76e0969f7cbfb2712c2d131507c25e44bbe', '313d26247e3ad3b144088acf6433a76180002105', '877ace1ff77cd5a29fe5be6e69ce082d7e0acc79'];
 
-  const PMA_BASE = 'https://assets.philamuseum.org/images/r7hgx2l2/production/';
-  const PMA_IMG = {
-    0: '58e04fba7a35231a50c3ab1718ab93ece183e4bd',
-    1: 'f051b76e0969f7cbfb2712c2d131507c25e44bbe',
-    2: '313d26247e3ad3b144088acf6433a76180002105',
-    3: '877ace1ff77cd5a29fe5be6e69ce082d7e0acc79'
-  };
-
-  const gLS = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
-  const sLS = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
+  const gLS = k => { try { return localStorage.getItem(k); } catch (_) { return null; } }, sLS = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
   const ldV = () => { try { const a = JSON.parse(gLS('tappa_visited') || '[]'); return new Set(Array.isArray(a) ? a.filter(n => Number.isInteger(n) && n >= 1 && n <= tot) : []); } catch (_) { return new Set(); } };
   const svV = () => sLS('tappa_visited', JSON.stringify([...vis].sort((a, b) => a - b)));
 
   let pos = ND['ENT-E'] ? 'ENT-E' : G.nodes[0].id, sf = gLS('tappa_stepFree') === '1', vis = ldV();
-  let sel = null, tTab = 'stops', sOp = false, lTr = null, lH = null, an = true;
-  let navS = { k: '', act: null, chk: new Set() };
+  let fSel = 'all', gap = 10, m2d = false, h3d = false, exp = false, selZ = null, selN = null, selG = null, tTab = 'stops', sOp = false, lTr = null, lH = null;
+  let navS = { k: '', act: null, chk: new Set() }, cRt = null, cTgt = null, cHl = null, cMs = [];
 
   const E = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  const nH = h => (!h || h === '#') ? '' : (h[0] === '#' ? h : '#' + h);
-  const AH = ' aria-hidden="true"', AL = s => ` aria-label="${E(s)}"`, SCH = 'Official PMA floor plan (distances schematic)';
-  const DN = id => ` data-n="${E(id)}"`, DS = n => ` data-s="${n}"`;
-  const sv16 = h => `<svg width="16" height="16" viewBox="0 0 16 16"${AH}>${h}</svg>`;
-  const ico = (d, sw) => sv16(`<path d="${d}" fill="none" stroke="currentColor" stroke-width="${sw || 2}" stroke-linecap="round" stroke-linejoin="round"/>`);
+  const nH = h => !h || h === '#' ? '' : h[0] === '#' ? h : '#' + h;
+  const AL = s => ` aria-label="${E(s)}"`, DN = id => ` data-n="${E(id)}"`, DS = n => ` data-s="${n}"`, SCH = 'Schematic 3D & PMA map — verify on site.';
   const B = (c, id, a, t, ex) => `<button type="button" class="${c}" id="${id}" data-a="${a}"${ex || ''}>${t}</button>`;
   const Bt = (v, id, a, t, ex) => B('pb btn' + (v ? ' ' + v : ''), id, a, t, ex);
-  const TB = (id, on, a, k, v, t) => `<button type="button" role="tab" aria-selected="${on}" class="pb tn${on ? ' on' : ''}" id="${id}" data-a="${a}" data-${k}="${v}">${t}</button>`;
-  const DV = (c, h) => `<div class="${c}">${h}</div>`;
-  const SP = (c, h) => `<span class="${c}">${h}</span>`;
-  const SC = (l, h, c) => `<section${c ? ` class="${c}"` : ''}${AL(l)}>${h}</section>`;
-  const MP = (t, c) => SP('mp tn' + (c ? ' ' + c : ''), t);
-  const vw = h => an ? DV('ve', h) : h;
-  const fr = (a, b) => R.findRoute(G, a, b, { stepFree: sf });
-  const lr = s => R.lineRoute(G, s, { stepFree: sf });
-  const V = (t, w, tb) => { D.title = t; D.body.classList.toggle('wide', !!w); D.body.classList.toggle('has-tb', !!tb); if (!tb) thm.innerHTML = ''; };
+  const TB = (id, on, a, k, v, t) => B('pb tn' + (on ? ' on' : ''), id, a, t, ` role="tab" aria-selected="${on}" data-${k}="${v}"`);
+  const DV = (c, h) => `<div class="${c}">${h}</div>`, SP = (c, h) => `<span class="${c}">${h}</span>`, MP = (t, c) => SP('mp tn' + (c ? ' ' + c : ''), t);
+  const RW = h => DV('row', h), MT = h => DV('meta', h), HD = (k, t, r) => DV('fb', `<div>${DV('k', k)}<h1>${E(t)}</h1></div>${r || ''}`);
+  const SW = (id, sub) => DV('fb sw', `<div><strong>Step-free</strong>${SP('sm db', sub)}</div>` + B('pb sw-btn', id, 'sf', sf ? 'ON' : 'OFF', ` role="switch" aria-checked="${sf}"`));
+  const fr = (a, b) => R.findRoute(G, a, b, { stepFree: sf }), lr = s => R.lineRoute(G, s, { stepFree: sf });
   const say = m => { live.textContent = ''; setTimeout(() => { live.textContent = m; }, 20); };
   const mkV = n => { if (n >= 1 && n <= tot && !vis.has(n)) { vis.add(n); svV(); } };
 
-  function updH() {
-    const n = ND[pos];
-    pNm.textContent = n ? n.name : pos;
-    pMt.textContent = `F${n ? fL(n.floor) : '?'}${sf ? ' · SF' : ''}`;
-    wf.setAttribute('aria-label', `Location: ${n ? n.name + ', Floor ' + fL(n.floor) : pos}${sf ? ', Step-free' : ''}. Open wayfinder`);
-  }
-
-  function rFoot() {
-    const m = G.meta || {};
-    const cal = m.calibrated ? 'Calibrated graph.' : 'Schematic graph (philamuseum.org/museum-map) — calibrate on site.';
-    foot.innerHTML = `<strong>TAPPA pilot</strong> — ${E(m.venue || 'Museum')}${m.address ? ` (${E(m.address)})` : ''}. Demo only, not affiliated. ${E(cal)} No GPS, no accounts. Hours: Thu–Mon 10:00–17:00, Fri until 20:45 · Adults $30.`;
-  }
-
-  function go(h) {
-    const t = nH(h);
-    if (nH(L.hash) === t) { render({ top: true }); return; }
-    if (!t) {
-      if (history.pushState) { try { history.pushState(null, '', L.pathname + L.search); render({ top: true }); return; } catch (_) {} }
-      L.hash = '';
-      return;
-    }
-    L.hash = t;
-  }
-
-  const tapS = n => { if (n >= 1 && n <= tot) { pos = SN[n - 1]; mkV(n); sel = null; go('#s' + n); } };
-  const setP = (id, rr) => { if (!ND[id]) return; pos = id; if (SI[id] !== undefined) mkV(SI[id] + 1); sel = null; updH(); say(`Position: ${ND[id].name}, Floor ${fL(ND[id].floor)}`); if (rr) render({ top: false }); };
-  const setSF = v => {
-    sf = !!v; sLS('tappa_stepFree', sf ? '1' : '0'); updH(); say('Step-free ' + (sf ? 'on' : 'off'));
-    if (sOp) { const sid = D.activeElement?.id; rSheet(); if (sid) $(sid)?.focus({ preventScroll: true }); }
-    render({ top: false });
-  };
-
-  function segF(path, f) {
-    const segs = []; let cur = [];
-    path.forEach(id => { const n = ND[id]; if (n && n.floor === f) cur.push([n.x, n.y]); else if (cur.length) { segs.push(cur); cur = []; } });
-    if (cur.length) segs.push(cur);
-    return segs.filter(s => s.length > 1);
-  }
-
-  function actF(path) {
-    if (!path?.length) return [];
-    const seen = [], f0 = ND[path[0]]?.floor, f1 = ND[path[path.length - 1]]?.floor;
-    path.forEach(id => { const n = ND[id]; if (n && !seen.includes(n.floor) && (segF(path, n.floor).length || n.floor === f0 || n.floor === f1)) seen.push(n.floor); });
-    return seen;
-  }
-
   const GL = M({ 'ENT-E': 'E', WEST: 'W', 'ENT-N': 'N', MOD1: 'M', ASIA1: 'A', DORR2: 'D', PERIOD3: 'P', FORUM: 'F', KIDS0: 'K', SPEC1: 'SX', PHOTO1: 'PH' });
   const pGl = n => GL[n.id] || (n.type === 'cafe' ? 'C' : n.type === 'store' ? 'S' : n.type === 'poi' ? 'WC' : '•');
-  const RX = (c, x, y, w, h, r) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}"${r ? ` rx="${r}"` : ''}/>`;
-  const TX = (c, x, y, t) => `<text class="${c}" x="${x}" y="${y}">${t}</text>`;
-  const CI = (c, x, y, r, ex) => `<circle${c ? ` class="${c}"` : ''} cx="${x}" cy="${y}" r="${r}"${ex || ''}/>`;
-  const PL = (c, p, ex) => `<polyline class="${c}"${ex || ''} points="${p}"/>`;
-  const PG = (c, id, ar, ex, x, y, h) => `<g class="${c}" id="${id}" tabindex="0" role="button"${AL(ar)}${ex}>${CI('hit', x, y, 30, ' fill="transparent"')}${h}</g>`;
-  const hit = (a, b) => a[0] < b[0] + b[2] && a[0] + a[2] > b[0] && a[1] < b[1] + b[3] && a[1] + a[3] > b[1];
+  const ICO = M({ start: '●', arrive: '✓', stairs: '⇅', elevator: '↕', left: '↰', right: '↱', 'bear-left': '↖', 'bear-right': '↗', back: '↩' });
+  const near = (o, ids) => (ids || G.destinations).filter(id => ND[id] && id !== o).map(id => ({ id, n: ND[id], r: fr(o, id) })).filter(x => x.r).sort((a, b) => a.r.distance_m - b.r.distance_m);
+  const dCh = (p, id, o) => { const n = ND[id], h = id === o, rt = h ? null : fr(o, id); return B(`pb chip${h ? ' here' : ''}`, `${p}-${E(id)}`, 'np', `<span>${E(n.name)}</span>${SP('cd tn', E(h ? 'Here' : rt ? `${rt.distance_m} m · F${fL(n.floor)}` : `F${fL(n.floor)}`))}`, DN(id)); };
+  const qCh = (p, o) => ['cafe', 'store', 'poi', 'entrance'].map(t => near(o, G.destinations.filter(id => ND[id]?.type === t))[0]).filter(Boolean).map(x => dCh(p, x.id, o)).join('');
 
-  function pBox(c, pw, obs) {
-    const hw = pw / 2, cx = Math.max(hw + 4, Math.min(396 - hw, c.x));
-    const cs = [[cx, c.y > 120 ? c.y - 21 : c.y + 12], [cx, c.y + 12], [Math.min(396 - hw, c.x + 11 + hw), c.y - 6], [Math.max(hw + 4, c.x - 11 - hw), c.y - 6]];
-    return cs.find(([tx, ty]) => ty > 38 && ty < 266 && !obs.some(o => hit([tx - hw, ty, pw, 12], o))) || cs[0];
+  /* 3D Engine */
+  const F3 = [[696, 441, 1], [671, 1300, 1.158], [695, 490, 1], [695, 1385, 1]], TR = { transparent: true };
+  const n3 = (n, yo) => [(n.floor === 1 ? (n.x - 234) * .295 : (n.x - 237) * .283), n.floor * gap + (yo || 0), (n.y - 176) * .288];
+  const S3 = { ok: false, grps: {}, zm: [], pm: [], bds: [], pts: [], fly: null };
+  let T;
+  const v3 = (x, y, z) => new T.Vector3(x, y, z), bm = (c, o) => new T.MeshBasicMaterial(Object.assign({ color: c }, o));
+  const addM = (g, geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); if (x !== undefined) m.position.set(x, y, z); g.add(m); return m; };
+  const mkT = (w, h, fn) => { const c = D.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.minFilter = T.LinearFilter; return t; };
+  const mkSp = (tx, sx, sy, ro) => { const sp = new T.Sprite(new T.SpriteMaterial({ map: tx, depthTest: false, transparent: true })); sp.scale.set(sx, sy, 1); sp.renderOrder = ro; return sp; };
+  const mkL = (txt, sc, bgC, fgC) => mkSp(mkT(512, 72, (x, w, h) => {
+    let fs = 38; do { x.font = `700 ${fs}px sans-serif`; fs -= 2; } while (x.measureText(txt).width > w - 40 && fs > 14);
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    if (bgC) { const bw = Math.min(w - 8, x.measureText(txt).width + 44), bx = (w - bw) / 2; x.fillStyle = bgC; x.beginPath(); x.roundRect ? x.roundRect(bx, 10, bw, h - 20, 26) : x.rect(bx, 10, bw, h - 20); x.fill(); }
+    else { x.lineWidth = 8; x.strokeStyle = 'rgba(255,255,255,.94)'; x.strokeText(txt, w / 2, h / 2); }
+    x.fillStyle = fgC || '#111110'; x.fillText(txt, w / 2, h / 2 + 1);
+  }), sc * 7.1, sc, 14);
+  const mkP = (txt, st) => { const s = st === 'poi' ? 4.4 : 5.4; return mkSp(mkT(128, 128, x => {
+    x.beginPath(); x.arc(64, 64, 52, 0, 6.29); x.fillStyle = 'rgba(17,17,16,.18)'; x.fill();
+    x.beginPath(); x.arc(64, 64, 46, 0, 6.29); x.fillStyle = st === 'cur' ? '#c8102e' : st === 'poi' ? '#fdfdfa' : '#fff'; x.fill();
+    x.lineWidth = st === 'tgt' ? 12 : st === 'vis' ? 10 : 8; x.strokeStyle = st === 'cur' || st === 'tgt' || st === 'vis' ? '#c8102e' : '#111110'; x.stroke();
+    x.fillStyle = st === 'cur' ? '#fff' : '#111110'; x.font = `800 ${txt.length > 1 ? 38 : 48}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 64, 66);
+  }), s, s, 18); };
+
+  function init3D() {
+    T = W.THREE; if (!T?.OrbitControls || !T.WebGLRenderer) return false;
+    try {
+      const sc = new T.Scene(), cam = new T.PerspectiveCamera(42, 1, .5, 900), ren = new T.WebGLRenderer({ antialias: true, alpha: true });
+      ren.setPixelRatio(Math.min(W.devicePixelRatio || 1, 2)); cW.innerHTML = ''; cW.appendChild(ren.domElement);
+      const ctl = new T.OrbitControls(cam, ren.domElement);
+      ctl.enableDamping = true; ctl.dampingFactor = .08; ctl.maxPolarAngle = 1.52; ctl.minDistance = 24; ctl.maxDistance = 320;
+      on(ctl, 'start', () => { S3.fly = null; });
+      sc.add(new T.HemisphereLight(0xffffff, 0x8d959b, .96));
+      const dl = new T.DirectionalLight(0xffffff, .52); dl.position.set(45, 90, 35); sc.add(dl);
+      const gr = new T.GridHelper(130, 26, 0xc8c5bc, 0xdddad1); gr.position.set(0, -.3, -4); Object.assign(gr.material, TR, { opacity: .45 }); sc.add(gr);
+      FL.forEach(f => { const g = new T.Group(); sc.add(g); S3.grps[f] = g; const tg = mkL('FLOOR ' + fL(f), 2.3, '#111110', '#fff'); tg.position.set(-48, 2.2, 4); g.add(tg); });
+      Z3.forEach((z, idx) => {
+        const [cx, cy, s] = F3[z.f], h = 2.2 + (z.e || 0), [x1, y1, x2, y2] = z.b, geo = new T.BoxGeometry((x2 - x1) * s * .1, h, (y2 - y1) * s * .1);
+        const m = addM(S3.grps[z.f], geo, new T.MeshLambertMaterial(Object.assign({ color: z.c }, TR)), ((x1 + x2) / 2 - cx) * s * .1, h / 2, ((y1 + y2) / 2 - cy) * s * .1);
+        const ed = new T.LineSegments(new T.EdgesGeometry(geo), new T.LineBasicMaterial(Object.assign({ color: 0x263138, opacity: .5 }, TR))); m.add(ed);
+        const lb = mkL(z.n.replace(/ \(.*\)/, ''), 1.65); lb.position.set(m.position.x, h + 1.4, m.position.z); lb.visible = false; S3.grps[z.f].add(lb);
+        m.userData = { idx, z, ed, lb }; S3.zm.push(m);
+      });
+      S3.rg = new T.Group(); S3.mg = new T.Group(); sc.add(S3.rg, S3.mg);
+      Object.assign(S3, { ok: true, sc, cam, ren, ctl });
+      const ray = new T.Raycaster(); let dn = null;
+      on(ren.domElement, 'pointerdown', e => { dn = [e.clientX, e.clientY]; });
+      on(ren.domElement, 'pointerup', e => {
+        if (!dn || Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) > 7) return;
+        const r = ren.domElement.getBoundingClientRect();
+        ray.setFromCamera({ x: (e.clientX - r.left) / r.width * 2 - 1, y: -(e.clientY - r.top) / r.height * 2 + 1 }, cam);
+        const ph = ray.intersectObjects(S3.pm.filter(o => o.visible), false)[0];
+        if (ph) { const u = ph.object.userData; return u.stop ? tapS(u.stop) : u.nid && selNode(u.nid); }
+        const zh = ray.intersectObjects(S3.zm.filter(m => fSel === 'all' || m.userData.z.f === fSel), false)[0];
+        if (zh) return selZone(zh.object.userData.idx);
+        if (selZ !== null || selN !== null) { clrS(); cTgt = null; sync3D(); rDock(); }
+      });
+      rs3D(); on(W, 'resize', rs3D); flyDef('all', true);
+      (function loop(ts) {
+        requestAnimationFrame(loop); if (!S3.ok || m2d) return;
+        const t = ts * .001;
+        if (S3.fly) { ctl.target.lerp(S3.fly.t, .11); cam.position.lerp(S3.fly.p, .09); if (ctl.target.distanceTo(S3.fly.t) < .25 && cam.position.distanceTo(S3.fly.p) < .5) S3.fly = null; }
+        if (S3.yr) { const ph = (t * .85) % 1, s = 1 + ph * 2.4; S3.yr.scale.set(s, s, 1); S3.yr.material.opacity = (1 - ph) * .72; }
+        if (S3.bds.length && S3.pts.length > 1) S3.bds.forEach((b, i) => { const u = (t * .22 + i / S3.bds.length) % 1, fi = u * (S3.pts.length - 1), i0 = Math.floor(fi); b.position.lerpVectors(S3.pts[i0], S3.pts[Math.min(S3.pts.length - 1, i0 + 1)], fi - i0); });
+        ctl.update(); ren.render(sc, cam);
+      })(0);
+      return true;
+    } catch (_) { return false; }
+  }
+  const rs3D = () => { if (!S3.ok) return; const w = cW.clientWidth || W.innerWidth, h = cW.clientHeight || W.innerHeight; S3.ren.setSize(w, h, false); S3.cam.aspect = w / h; S3.cam.updateProjectionMatrix(); };
+  function flyTo(tx, ty, tz, dm, imm) {
+    if (!S3.ok) return;
+    const w = cW.clientWidth || W.innerWidth, h = cW.clientHeight || W.innerHeight, d = Math.min(250, Math.max(108, 106 / Math.min(1, w / Math.max(1, h) * 1.12))) * (dm || 1), dx = W.innerWidth >= 900 ? -11 : 0;
+    const t = v3(tx + dx, ty, tz), p = v3(tx + dx + d * .22, ty + d * .68, tz + d * .86);
+    if (imm) { S3.ctl.target.copy(t); S3.cam.position.copy(p); S3.fly = null; S3.ctl.update(); } else S3.fly = { t, p };
+  }
+  const flyDef = (f, imm) => f === 'all' ? flyTo(0, gap * 1.45, -3, W.innerWidth < 600 ? 1.24 : 1.05, imm) : flyTo(0, f * gap + 2, -2, W.innerWidth < 600 ? .95 : .78, imm);
+  const flyNd = (id, dm) => { if (ND[id]) flyTo(...n3(ND[id], 2.5), dm || .62); };
+  const clrG = g => { while (g.children.length) { const c = g.children[0]; g.remove(c); c.geometry?.dispose(); c.material?.map?.dispose(); c.material?.dispose(); } };
+
+  function sync3D() {
+    if (!S3.ok) return;
+    FL.forEach(f => { S3.grps[f].position.y = f * gap; });
+    S3.zm.forEach(m => { const z = m.userData.z, on = fSel === 'all' || fSel === z.f; m.material.opacity = on ? 1 : .1; m.userData.ed.material.opacity = on ? .52 : .05; m.userData.lb.visible = fSel !== 'all' && z.f === fSel; m.material.emissive.setHex(selZ === m.userData.idx ? 0x3b1f23 : 0); });
+    clrG(S3.mg); S3.pm = []; S3.yr = null;
+    SN.forEach((id, i) => {
+      const n = ND[id]; if (!n || (fSel !== 'all' && fSel !== n.floor && id !== pos && id !== cTgt)) return;
+      const [x, y, z] = n3(n, 2.2), st = id === pos ? 'cur' : id === cTgt ? 'tgt' : vis.has(i + 1) ? 'vis' : 'd', sp = mkP(String(i + 1), st);
+      sp.position.set(x, y + 3.2, z); sp.userData = { stop: i + 1, nid: id }; S3.mg.add(sp, new T.Line(new T.BufferGeometry().setFromPoints([v3(x, y, z), v3(x, y + 2.6, z)]), new T.LineBasicMaterial({ color: st === 'cur' ? 0xc8102e : 0x111110 }))); S3.pm.push(sp);
+    });
+    G.destinations.forEach(id => {
+      const n = ND[id]; if (!n || SI[id] !== undefined || id === pos || (fSel !== 'all' && fSel !== n.floor && id !== cTgt && id !== selN)) return;
+      const [x, y, z] = n3(n, 2.2), sp = mkP(pGl(n), id === cTgt || id === selN ? 'tgt' : 'poi'); sp.position.set(x, y + 2.6, z); sp.userData = { nid: id }; S3.mg.add(sp); S3.pm.push(sp);
+    });
+    const sg = (r, s) => new T.SphereGeometry(r, s || 8, s || 8);
+    if (ND[pos]) {
+      const [x, y, z] = n3(ND[pos], 2.35);
+      addM(S3.mg, sg(1.25, 14), bm(0xc8102e), x, y + 1.1, z);
+      S3.yr = addM(S3.mg, new T.RingGeometry(1.4, 2.3, 24), bm(0xc8102e, { side: T.DoubleSide, transparent: true, opacity: .65 }), x, y + .15, z); S3.yr.rotation.x = -Math.PI / 2;
+      const yl = mkL('YOU', 2, '#c8102e', '#fff'); yl.position.set(x, y + 5.6, z); S3.mg.add(yl);
+    }
+    if (cTgt && cTgt !== pos && SI[cTgt] === undefined && ND[cTgt]) { const [x, y, z] = n3(ND[cTgt], 2.4), tl = mkL('TARGET', 1.8, '#111110', '#fff'); tl.position.set(x, y + 5.2, z); S3.mg.add(tl); }
+    clrG(S3.rg); S3.bds = []; S3.pts = [];
+    const rt = cRt || lr(SN);
+    if (rt?.path?.length > 1) {
+      const ps = rt.path.map(id => ND[id]).filter(Boolean).map(n => v3(...n3(n, 2.75)));
+      for (let i = 0; i < rt.path.length - 1; i++) {
+        const na = ND[rt.path[i]], nb = ND[rt.path[i + 1]]; if (!na || !nb || ps[i].distanceTo(ps[i + 1]) < .05) continue;
+        const v = na.floor !== nb.floor, hl = cHl?.edgeIndices?.includes(i), op = fSel === 'all' || na.floor === fSel || nb.floor === fSel || !!cRt ? 1 : .14;
+        const col = hl ? 0x111110 : v && rt.edges?.[i]?.via === 'elevator' ? 0x0f5c6e : 0xc8102e, rad = hl ? .82 : v ? .55 : .44, mt = bm(col, { transparent: op < 1, opacity: op });
+        addM(S3.rg, new T.TubeGeometry(new T.LineCurve3(ps[i], ps[i + 1]), 1, rad, 8, false), mt);
+        addM(S3.rg, sg(rad), mt, ps[i].x, ps[i].y, ps[i].z);
+      }
+      if (cRt && ps.length > 1) { S3.pts = ps; for (let i = 0; i < 4; i++) S3.bds.push(addM(S3.rg, sg(.72, 10), bm(0xffffff), ps[0].x, ps[0].y, ps[0].z)); }
+    }
   }
 
-  function svgMap(f, o) {
-    o = o || {};
-    const path = o.path || null, uid = o.uid || ('f' + fL(f)), obs = [];
-    const imgU = PMA_IMG[f] ? `${PMA_BASE}${PMA_IMG[f]}-12800x7858.jpg?w=1200&fit=max&auto=format` : '';
-    let s = `<svg class="floorplan" viewBox="0 0 400 280" role="img"${AL(`Floor ${fL(f)} schematic map`)}>` +
-      `${RX('p-bar', 0, 0, 400, 34)}<line class="p-rule" y1="34" x2="400" y2="34"/>${RX('p-bg', 12, 7, 62, 20, 10)}${TX('p-bt', 43, 20.2, 'FLOOR ' + fL(f))}` +
-      `${TX('p-md' + (sf ? ' sf' : ''), 196, 20, sf ? 'STEP-FREE · ELEVATOR' : 'OFFICIAL PMA MAP · LIVE OVERLAY')}${TX('p-cp', 388, 20, 'N ← · PARKWAY ↑ · → S')}` +
-      `${RX('fb-u', 96, 48, 52, 132, 2)}${RX('fb-u', 326, 48, 52, 132, 2)}${RX('fb-u', 96, 180, 282, 50, 2)}${RX('fb-u', 208, 166, 60, 100, 2)}` +
-      (imgU ? `<image href="${imgU}" x="0" y="34" width="400" height="246" preserveAspectRatio="xMidYMid meet"/>` : '');
-
-    if (path) segF(path, f).forEach(sg => {
-      const pts = sg.map(p => p[0] + ',' + p[1]).join(' ');
-      s += PL('rl-w', pts) + PL('routeline' + (an ? ' rl-a' : ''), pts, ' pathLength="1"');
-    });
-    if (o.hl?.edgeIndices?.length && o.route) {
-      o.hl.edgeIndices.forEach(ei => {
-        const a = ND[o.route.path[ei]], b = ND[o.route.path[ei + 1]];
-        if (a && b && a.floor === f && b.floor === f) { const p = `${a.x},${a.y} ${b.x},${b.y}`; s += PL('rl-bg', p) + PL('rl-hl', p); }
-      });
-    }
-
-    G.nodes.filter(n => n.floor === f && n.type === 'hall').forEach(h => {
-      obs.push([h.x - 13, h.y - 6, 26, 12]);
-      s += `<g data-core="stairs"${AL('Stairs — ' + h.name)}>${RX('stm' + (sf ? ' dim' : ''), h.x - 12, h.y - 5.5, 24, 11, 2.5)}${TX('cl', h.x, h.y + 2, 'STAIR')}</g>`;
-    });
-    G.nodes.filter(n => n.floor === f && n.type === 'elevator').forEach(el => {
-      const a = sf || path?.includes(el.id);
-      obs.push([el.x - 12, el.y - 6, 24, 12]);
-      s += `<g data-core="elevator"${AL(el.name)}>${RX('elm' + (a ? ' act' : ''), el.x - 11, el.y - 5.5, 22, 11, 2.5)}${TX('cl' + (a ? '' : ' dk'), el.x, el.y + 2, 'ELEV')}</g>`;
-    });
-
-    G.destinations.forEach(id => {
-      const n = ND[id];
-      if (!n || n.floor !== f || SI[id] !== undefined || o.cur === id || o.tgt === id) return;
-      obs.push([n.x - 7, n.y - 7, 14, 14]);
-      s += PG(`poi-pin${o.sel === id ? ' sel' : ''}`, `pin-${uid}-${E(id)}`, `${n.name} (Floor ${fL(f)})`, ` data-a="${o.poiSel ? 'sp' : 'np'}"${DN(id)}`, n.x, n.y,
-        RX('pf', n.x - 6.5, n.y - 6.5, 13, 13, 3) + TX('pg', n.x, n.y + 2.2, E(pGl(n))));
-    });
-
-    SN.forEach((id, i) => {
-      const n = ND[id]; if (!n || n.floor !== f) return;
-      const c = o.cur === id, t = o.tgt === id;
-      obs.push([n.x - 11, n.y - 11, 22, 22]);
-      if (c) s += CI('pulse', n.x, n.y, 10);
-      s += PG(`pin${c ? ' cur' : ''}${t ? ' target' : ''}${vis.has(i + 1) ? ' vis' : ''}`, `pin-${uid}-${E(id)}`,
-        `Stop ${i + 1}: ${S[i].title}, Gallery ${S[i].gallery}${c ? ' (You are here)' : ''}${t ? ' (Destination)' : ''}`,
-        ` data-a="s"${DS(i + 1)}`, n.x, n.y, `${CI('face', n.x, n.y, 9.8)}<text x="${n.x}" y="${n.y + 3.4}">${i + 1}</text>`);
-    });
-
-    if (o.cur && SI[o.cur] === undefined && ND[o.cur]?.floor === f) {
-      const c = ND[o.cur], [tx, ty] = pBox(c, 30, obs);
-      obs.push([tx - 15, ty, 30, 12]);
-      s += CI('pulse', c.x, c.y, 9) + PG('poi-pin is-you', `pin-${uid}-you-${E(c.id)}`, 'You are here: ' + c.name, ' data-a="sh"', c.x, c.y,
-        CI('', c.x, c.y, 7.5, ' fill="#c8102e" stroke="#fff" stroke-width="2.2"') + RX('y-bg', tx - 15, ty, 30, 12, 6) + TX('y-t', tx, ty + 8.4, 'YOU'));
-    }
-
-    if (o.tgt && SI[o.tgt] === undefined && o.tgt !== o.cur && ND[o.tgt]?.floor === f) {
-      const t = ND[o.tgt], [tx, ty] = pBox(t, 40, obs);
-      s += PG('poi-pin is-target', `pin-${uid}-target-${E(t.id)}`, 'Destination: ' + t.name, ` data-a="np"${DN(t.id)}`, t.x, t.y,
-        CI('t-o', t.x, t.y, 8.8) + CI('t-i', t.x, t.y, 4) + RX('p-bg', tx - 20, ty, 40, 12, 6) + TX('y-t', tx, ty + 8.4, 'TARGET'));
-    }
+  /* 2D Fallback */
+  const PG = (c, id, ar, ex, x, y, h) => `<g class="${c}" id="${id}" tabindex="0" role="button"${AL(ar)}${ex}><circle cx="${x}" cy="${y}" r="30" opacity="0"/>${h}</g>`;
+  const pl = a => a.length > 1 ? `<polyline class="rl-w" points="${a.join(' ')}"/><polyline class="routeline" points="${a.join(' ')}"/>` : '';
+  function svgMap(f, path, uid) {
+    let s = `<svg class="floorplan" viewBox="0 0 400 280" role="img"${AL(`F${fL(f)} map`)}><rect class="fb-u" x="12" y="16" width="376" height="248" rx="6"/>${PI[f] ? `<image href="https://assets.philamuseum.org/images/r7hgx2l2/production/${PI[f]}-12800x7858.jpg?w=1200" x="0" y="34" width="400" height="246"/>` : ''}`;
+    if (path) { let g = []; path.forEach(id => { const n = ND[id]; if (n?.floor === f) g.push(n.x + ',' + n.y); else { s += pl(g); g = []; } }); s += pl(g); }
+    SN.forEach((id, i) => { const n = ND[id]; if (n?.floor !== f) return; const c = pos === id; if (c) s += `<circle class="pulse" cx="${n.x}" cy="${n.y}" r="10"/>`; s += PG(`pin${c ? ' cur' : ''}${cTgt === id ? ' target' : ''}${vis.has(i + 1) ? ' vis' : ''}`, `p2-${uid}-${E(id)}`, `Stop ${i + 1}`, ` data-a="s"${DS(i + 1)}`, n.x, n.y, `<circle class="face" cx="${n.x}" cy="${n.y}" r="10"/><text x="${n.x}" y="${n.y + 3.4}">${i + 1}</text>`); });
+    if (pos && SI[pos] === undefined && ND[pos]?.floor === f) { const c = ND[pos], ty = Math.max(38, c.y - 20); s += `<circle class="pulse" cx="${c.x}" cy="${c.y}" r="9"/>` + PG('poi-pin is-you', `p2-${uid}-you`, 'You', ' data-a="sh"', c.x, c.y, `<circle cx="${c.x}" cy="${c.y}" r="7.5" fill="#c8102e" stroke="#fff" stroke-width="2"/><rect class="y-bg" x="${c.x - 15}" y="${ty}" width="30" height="12" rx="6"/><text class="y-t" x="${c.x}" y="${ty + 8.4}">YOU</text>`); }
     return s + '</svg>';
   }
-
-  const sfSw = (id, sub) => DV('surf sw fb', `<div>${SP('sw-t', 'Step-free route')}${SP('sw-s', E(sub || 'Elevator only'))}</div>` +
-    `<button type="button" role="switch" aria-checked="${sf}" class="pb sw-btn" id="${id}" data-a="sf"><span class="sw-tr"${AH}><span class="sw-kn"></span></span><span>${sf ? 'ON' : 'OFF'}</span></button>`);
-  const cNote = t => DV('surf calib', sv16('<circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7v4M8 4.6v.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>') + `<span>${E(t)}</span>`);
-
-  const SI_P = M({ arrive:'M3.5 8.5l3 3 6-6.5', stairs:'M2.5 12.5h3v-3h3v-3h3v-3h2', elevator:'M5 6.5L8 3.5l3 3M5 9.5L8 12.5l3-3', left:'M11 13V7H4.5M7 4.5L4.5 7 7 9.5', right:'M5 13V7h6.5M9 4.5L11.5 7 9 9.5', 'bear-left':'M10.5 13V8.5L5 3.5M5 7.5v-4h4', 'bear-right':'M5.5 13V8.5L11 3.5M11 7.5v-4H7', back:'M11 12.5V6.5a3 3 0 0 0-6 0v4.5M3 8.5l2 2.5 2-2.5' });
-  const sIco = st => st.kind === 'start' ? sv16('<circle cx="8" cy="8" r="4.5" fill="currentColor"/>') : ico(SI_P[st.kind] || SI_P[st.turn] || 'M8 13V3.5M4.5 7L8 3.5 11.5 7', st.kind === 'arrive' ? 2.2 : 2);
-
-  const near = (o, ids) => (ids || G.destinations).filter(id => ND[id] && id !== o).map(id => ({ id, n: ND[id], r: fr(o, id) })).filter(x => x.r).sort((a, b) => a.r.distance_m - b.r.distance_m);
-  const dChip = (p, id, o) => { const n = ND[id], h = id === o, rt = h ? null : fr(o, id); return B(`pb chip${h ? ' here' : ''}`, `${p}-${E(id)}`, 'np', `<span>${E(n.name)}</span>${SP('cd tn', E(h ? 'Here' : rt ? `${rt.distance_m} m · F${fL(n.floor)}` : `F${fL(n.floor)}`))}`, DN(id)); };
-  const qChips = (p, o) => ['entrance', 'cafe', 'store'].map(t => near(o, G.destinations.filter(id => ND[id]?.type === t))[0]).filter(Boolean).map(x => dChip(p, x.id, o)).join('');
-
-  function xfer(steps, pf, f, id) {
-    const v = steps.find(s => (s.kind === 'stairs' || s.kind === 'elevator') && s.fromFloor === pf && s.toFloor === f);
-    const l = v ? `${v.kind === 'elevator' ? 'Elevator' : 'Stairs'} · Floor ${fL(v.fromFloor)} → Floor ${fL(v.toFloor)}${v.floorsPassed > 1 ? ` (${v.floorsPassed} floors)` : ''}` : `Floor ${fL(pf)} → Floor ${fL(f)}`;
-    return `<div class="xfer tn"${id ? ` id="${id}"` : ''}${AL(l)}>↕ ${E(l)}</div>`;
+  function r2D() {
+    m2.hidden = !m2d; cW.hidden = m2d; D.body.classList.toggle('m2d', m2d); if (!m2d) return;
+    const p = (cRt || lr(SN))?.path, pf = ND[pos].floor;
+    m2.innerHTML = fSel === 'all' ? DV('fm-grid', [...FL].reverse().map(f => DV(`fm-card${f === pf ? ' here' : ''}`, DV('fm-hd', DV('k', `F${fL(f)}${f === pf ? ' · HERE' : ''}`) + B('pb b-s', 'b2f-' + fL(f), 'fl', `F${fL(f)} →`, ` data-f="${f}"`)) + svgMap(f, p, 'a' + fL(f)))).join('')) : DV('fm-card' + (fSel === pf ? ' here' : ''), svgMap(fSel, p, 's' + fL(fSel)));
   }
 
-  function lBar(cur) {
-    const rem = cur < tot - 1 ? lr(SN.slice(cur)) : null;
-    const rt = rem ? `${tot - 1 - cur} stop${tot - 1 - cur > 1 ? 's' : ''} left · ${rem.distance_m} m · ~${rem.minutes} min` : `Final stop · ${vis.size}/${tot} visited`;
-    let bs = '';
-    for (let i = 0; i < tot; i++) {
-      const sn = i + 1, c = i === cur, v = vis.has(sn);
-      const l = i > 0 && vis.has(sn - 1) && v, r = i < tot - 1 && v && vis.has(sn + 1);
-      bs += `<button type="button" class="stn${c ? ' cur' : v ? ' done' : ''}${l ? ' l' : ''}${r ? ' r' : ''}" id="linebar-stop-${sn}"${c ? ' aria-current="step"' : ''}${AL(`Stop ${sn}: ${S[i].title}${c ? ' (current)' : v ? ' (visited)' : ''}`)} data-a="s"${DS(sn)}><span class="sd"${AH}></span><span class="sn tn"${AH}>${sn}</span></button>`;
+  /* HUD & Actions */
+  const clrS = () => { selZ = selN = selG = null; };
+  const upd = () => { uHUD(); sync3D(); r2D(); };
+  function uHUD() {
+    const n = ND[pos], pf = n?.floor;
+    pNm.textContent = n ? n.name : pos; pMt.textContent = `F${n ? fL(pf) : '?'}${sf ? ' · SF' : ''}`;
+    wf.setAttribute('aria-label', `Location: ${n ? n.name : pos}`);
+    rSf.setAttribute('aria-checked', String(sf)); rVm.textContent = m2d ? '3D' : '2D'; rVm.disabled = !h3d;
+    fT.innerHTML = TB('tab-floor-all', fSel === 'all', 'fl', 'f', 'all', 'All') + FL.map(f => TB('tab-floor-' + fL(f), fSel === f, 'fl', 'f', f, `${f === pf ? '<span class="ty" aria-hidden="true"></span>' : ''}<span>${fL(f)}</span>`)).join('');
+  }
+  const go = h => { const t = nH(h); if (nH(L.hash) === t) return render({ top: true }); if (!t && history.pushState) { try { history.pushState(null, '', L.pathname + L.search); return render({ top: true }); } catch (_) {} } L.hash = t; };
+  const tapS = n => { if (n >= 1 && n <= tot) { pos = SN[n - 1]; mkV(n); clrS(); go('#s' + n); } };
+  const setP = (id, rr) => { if (!ND[id]) return; pos = id; if (SI[id] !== undefined) mkV(SI[id] + 1); clrS(); uHUD(); say(`Position: ${ND[id].name}`); if (rr) render({ top: false }); };
+  const setSF = v => { sf = !!v; sLS('tappa_stepFree', sf ? '1' : '0'); uHUD(); say('Step-free ' + (sf ? 'on' : 'off')); if (sOp) { const sid = D.activeElement?.id; rSheet(); if (sid) $(sid)?.focus({ preventScroll: true }); } render({ top: false }); };
+  function selZone(idx, gal) { const z = Z3[idx]; if (!z) return; selZ = idx; selN = z.node; selG = gal || null; fSel = z.f; cRt = cHl = null; cTgt = z.node; upd(); rDock(); const m = S3.zm[idx]; if (m && S3.ok) { const v = v3(0, 0, 0); m.getWorldPosition(v); flyTo(v.x, v.y + 1.5, v.z, .68); } }
+  function selNode(id) { if (!ND[id]) return; selN = id; selZ = Z3.findIndex(z => z.node === id && z.f === ND[id].floor); if (selZ < 0) selZ = null; selG = cRt = cHl = null; cTgt = id; fSel = ND[id].floor; upd(); rDock(); flyNd(id, .64); }
+
+  /* Dock Views */
+  const A0 = ' aria-hidden="true"';
+  const gSld = () => h3d ? `<label class="sl-bar" for="slider-gap"><span>Floor spacing</span><input id="slider-gap" type="range" min="3" max="22" value="${gap}"><span class="tn" id="gap-val">${gap}</span></label>` : '';
+  const xBt = () => B('pb exp-btn', 'btn-dock-toggle', 'ex', exp ? '⌄' : '⌃', AL(exp ? 'Collapse' : 'Expand'));
+  const lBar = cur => `<nav class="lb-sc"${AL('Line 1')}>${DV('linebar', S.map((s, i) => { const n = i + 1, c = i === cur, v = vis.has(n); return B(`stn${c ? ' cur' : v ? ' done' : ''}${i > 0 && vis.has(n - 1) && v ? ' l' : ''}${i < tot - 1 && v && vis.has(n + 1) ? ' r' : ''}`, 'linebar-stop-' + n, 's', `<span class="sd"${A0}></span>` + SP('sn tn', n), `${c ? ' aria-current="step"' : ''}${AL('Stop ' + n)}${DS(n)}`); }).join(''))}</nav>`;
+
+  function rDock() {
+    D.body.classList.remove('overlay'); app.classList.toggle('exp', exp);
+    const full = lr(SN), cn = ND[pos];
+    if (selN && ND[selN]) {
+      const z = selZ !== null ? Z3[selZ] : null, tn = ND[selN], rt = selN === pos ? null : fr(pos, selN), ttl = z ? z.n : tn.name;
+      D.title = `${ttl} — TAPPA 3D`;
+      app.innerHTML = HD(`Floor ${fL(tn.floor)}${rt ? ` · ${rt.distance_m} m` : ' · Here'}`, ttl, B('pb scls', 'btn-sel-close', 'cs', '✕', AL('Close'))) +
+        `<p class="sm">${E((z ? z.d : tn.name) + (selG ? ` · Gallery ${selG}` : ''))}</p>` +
+        MT((rt ? MP(`${rt.distance_m} m · ~${rt.minutes} min`, 'acc') : MP('You are here', 'acc')) + (SI[selN] !== undefined ? MP(`Stop ${SI[selN] + 1}`) : '')) +
+        RW((selN !== pos ? Bt('b-r', 'btn-sel-nav', 'np', `Navigate (${rt ? rt.distance_m + ' m' : ''}) →`, DN(selN)) : '') + (SI[selN] !== undefined ? Bt('b-i', 'btn-sel-stop', 's', `Stop ${SI[selN] + 1}`, DS(SI[selN] + 1)) : Bt('', 'btn-sel-pos', 'p', 'I\u2019m here', DN(selN)))) + gSld();
+      return;
     }
-    return SC('Line 1 progress', DV('fb lb-m tn', `<span><strong>Stop ${cur + 1}</strong> of ${tot}</span><span>${E(rt)}</span>`) + `<nav class="lb-sc"${AL('Line 1 stations')}>${DV('linebar', bs)}</nav>`, 'surf lb-sec');
-  }
-
-  function rHome() {
-    const vn = (G.meta?.venue || 'Museum').split(' — ')[0], lp = (LN.name || 'Line 1').split(' — '), h1 = lp[1] ? `The ${lp[1]} Line` : LN.name;
-    V(`TAPPA — ${G.meta?.venue || 'Museum'} · ${LN.name}`);
-    const full = lr(SN), cf = ND[pos].floor;
-    const list = S.map((s, i) => {
-      const sn = i + 1, id = SN[i], n = ND[id], cur = pos === id;
-      let b = cur ? 'You are here' : '';
-      if (!b && !i) { const fp = fr(pos, id); b = fp ? `${fp.distance_m} m away` : 'Start'; }
-      else if (!b) { const leg = fr(SN[i - 1], id); if (leg) b = `+${leg.distance_m} m${leg.edges.some(e => e.via === 'elevator') ? ' · Elev' : leg.edges.some(e => e.via === 'stairs') ? ' · Stairs' : ''}`; }
-      return `<li>${B(`sr${cur ? ' cur' : ''}${vis.has(sn) ? ' vis' : ''}`, 'home-stop-' + sn, 's', SP('fb w100', SP('sr-n tn', `STOP ${sn} · GALLERY ${E(s.gallery)} · F${fL(n.floor)}`) + (b ? SP('sr-l tn', E(b)) : '')) + SP('sr-t', E(s.title)) + SP('sr-g', E(s.artist) + (s.year ? ' · ' + E(s.year) : '') + ' — ' + E(s.area)), DS(sn))}</li>`;
-    }).join('');
-    const grps = [['Dining & Essentials', id => ['cafe', 'store', 'poi'].includes(ND[id].type)], ['Galleries & Exhibitions', id => ND[id].type === 'area'], ['Entrances & Exits', id => ND[id].type === 'entrance']];
-    const dest = grps.map(([l, fn]) => { const ids = G.destinations.filter(id => ND[id] && fn(id)); return ids.length ? DV('dg', `<h3>${E(l)}</h3>${DV('chips', ids.map(id => dChip('home-dest', id, pos)).join(''))}`) : ''; }).join('');
-
-    app.innerHTML = vw(
-      DV('surf pilot', '<strong>Pilot</strong>Tap any stop or place to simulate NFC/QR — routes recompute live.<span>No GPS, no accounts.</span>') +
-      DV('k', `${E(vn)} · ${E(lp[0])}`) + `<h1>${E(h1)}</h1>` +
-      '<p class="lead">Ten must-see works, one metro line — plus live routing anywhere in the building.</p>' +
-      DV('meta', MP(tot + ' stops') + MP(FL.length + ' floors') + (full ? MP(`${full.distance_m} m · ~${full.minutes} min`) : '') + MP('No app') + (vis.size ? MP(`${vis.size}/${tot} visited`, 'acc') : '')) +
-      DV('row', Bt('b-r', 'btn-start-tour', 's', 'Start the tour', DS(1)) + Bt('', 'btn-home-map', 'm', 'Full museum map', ' data-f="all"')) +
-      SC('Your current location on museum map',
-        DV('fm-card here',
-          DV('fm-hd',
-            `<div>${DV('k', `You are here · Floor ${fL(cf)}`)}${DV('sm', `<strong>${E(ND[pos].name)}</strong>`)}</div>` +
-            B('pb b-s', 'btn-home-allfloors', 'm', 'All 4 floors →', ' data-f="all"')) +
-          svgMap(cf, { uid: `home-f${fL(cf)}`, path: full?.path, cur: pos }) +
-          DV('legend', SP('fc', SP('ld', '') + `You: <strong>${E(ND[pos].name)}</strong>`) + SP('fc', SP('ll', '') + 'Line 1 route') + `<span>${SCH}</span>`)),
-        'mapwrap') +
-      DV('fb sh', `<h2 id="h-stops">${E(LN.name)}</h2>${SP('km', tot + ' stations')}`) + `<ul class="sl" aria-labelledby="h-stops">${list}</ul>` +
-      DV('fb sh', `<h2 id="h-any">Go anywhere</h2>${SP('km', 'from ' + E(ND[pos].name))}`) + dest +
-      DV('row mt16', Bt('b-s', 'btn-home-tags', 't', 'Print test tags (QR / NFC)')));
+    D.title = fSel === 'all' ? 'TAPPA — PMA 3D Map' : `Floor ${fL(fSel)} — TAPPA 3D`;
+    app.innerHTML = HD(`PMA · ${fSel === 'all' ? 'All 4 Floors' : 'Floor ' + fL(fSel)}`, fSel === 'all' ? 'Interactive 3D Museum' : `Floor ${fL(fSel)} Map`, xBt()) +
+      `<p class="sm">Drag to orbit, zoom, tap any zone. At <strong>${E(cn.name)}</strong> (F${fL(cn.floor)}).</p>` +
+      MT(MP(tot + ' stops') + (full ? MP(`${full.distance_m} m · ~${full.minutes} min`) : '') + MP(sf ? 'Step-free' : '4 floors', sf ? 'acc' : 'sub') + (vis.size ? MP(`${vis.size}/${tot} visited`, 'acc') : '')) +
+      RW(Bt('b-r', 'btn-start-tour', 's', 'Start Line 1 →', DS(1)) + Bt('', 'btn-toggle-stops', 'ex', exp ? 'Hide stops' : 'All 10 stops')) + gSld() +
+      (exp || W.innerWidth >= 900 ? DV('ssec', `<h3>${E(LN.name)}</h3><ul class="sl">${S.map((s, i) => { const sn = i + 1, id = SN[i], n = ND[id], cur = pos === id, b = cur ? 'Here' : !i ? (fr(pos, id)?.distance_m || '') + ' m' : '+' + (fr(SN[i - 1], id)?.distance_m || '') + ' m'; return `<li>${B(`sr${cur ? ' cur' : ''}${vis.has(sn) ? ' vis' : ''}`, 'home-stop-' + sn, 's', SP('fb w100', SP('sr-n tn', `STOP ${sn} · G.${E(s.gallery)} · F${fL(n.floor)}`) + SP('sr-l tn', E(b))) + SP('sr-t', E(s.title)) + SP('sr-g', E(s.artist)), DS(sn))}</li>`; }).join('')}</ul>`) + DV('ssec', `<h3>Go anywhere · from ${E(cn.name)}</h3>${DV('chips', G.destinations.map(id => dCh('home-dest', id, pos)).join(''))}`) + DV('calib', SCH) : DV('chips', qCh('quick-dest', pos)));
   }
 
   function rStop(i) {
-    const s = S[i], sn = i + 1, id = SN[i], last = i === tot - 1;
-    V(`Stop ${sn}: ${s.title} — TAPPA`, false, true);
-    let rSec = '';
-    if (!last) {
-      const nid = SN[i + 1], leg = fr(id, nid), stp = leg ? R.stepsFor(G, leg) : [], fl = leg ? actF(leg.path) : [ND[id].floor];
-      const maps = fl.map((f, x) => (x ? xfer(stp, fl[x - 1], f) : '') + DV('fbl', svgMap(f, { uid: `s${sn}-f${fL(f)}`, path: leg?.path, cur: id, tgt: nid }))).join('');
-      rSec = SC('Route to next stop', DV('k mb8', `You are here · Route to Stop ${sn + 1}`) +
-        (fl.length > 1 ? sfSw('switch-stepfree-stop', 'Stairs vs elevator') : '') + maps +
-        (leg ? DV('legend', SP('fc', SP('ll', '') + `Computed: <strong>${leg.distance_m} m · ~${leg.minutes} min</strong>${sf ? ' (step-free)' : ''}`) + `<span>${SCH}</span>`) : ''), 'mapwrap') +
-        SC('Next stop', DV('fb mb8', DV('k', `Next stop · Gallery ${E(S[i + 1].gallery)}`) + (leg ? MP(`${leg.distance_m} m · ~${leg.minutes} min`, 'sub') : '')) +
-          `<h2>${E(S[i + 1].title)}</h2>${stp.length > 1 ? `<p class="csub">${E(stp[1].text)}</p>` : ''}` +
-          DV('row', Bt('b-i', 'btn-stop-navigate', 'np', `Turn-by-turn to stop ${sn + 1} →`, DN(nid))), 'box');
-    } else {
-      const full = lr(SN), nf = ND[id].floor;
-      rSec = SC(`You are here on Floor ${fL(nf)}`, DV('k mb8', `You are here · Floor ${fL(nf)}`) + svgMap(nf, { uid: `s${sn}-f${fL(nf)}`, cur: id }) +
-        DV('legend', SP('fc', SP('ld', '') + `Stop ${sn} — Gallery ${E(s.gallery)}`) + `<span>${SCH}</span>`), 'mapwrap') +
-        SC('End of the line', DV('k', `End of the line · Stop ${sn} of ${tot}`) + '<h2>Final stop on Line 1</h2>' +
-          `<p>Highlights Line${full ? ` (${full.distance_m} m · ${FL.length} floors)` : ''} · ${vis.size}/${tot} visited. Route onward:</p>` +
-          DV('chips', qChips(`stop${sn}-dest`, id)) + DV('row', Bt('b-r', 'btn-stop-finish', 'd', 'Finish ✓')), 'box');
-    }
-
-    app.innerHTML = vw(`<article class="box placard"><div class="fc mb8" style="gap:12px"><div class="disc tn"${AH}>${sn}</div>` +
-      `<div>${DV('k', `Line 1 · Gallery ${E(s.gallery)}`)}${DV('sfl', E(s.floor_label))}</div></div>` +
-      `<h1>${E(s.title)}</h1>${DV('art', E(s.artist) + (s.year ? ' · ' + E(s.year) : ''))}${DV('meta', MP(E(s.area), 'sub'))}<p class="story">${E(s.story)}</p></article>` +
-      rSec + lBar(i) + DV('row', Bt('', 'btn-stop-fullmap', 'm', 'Full museum map', ' data-f="all"') + Bt('b-s', 'btn-stop-allstops', 'h', 'All stops')));
-
-    thm.innerHTML = `<nav class="thumbbar"${AL('Stop navigation')}>${DV('tb-in',
-      (i ? Bt('', 'btn-stop-prev', 's', '← Previous', DS(i)) : Bt('', 'btn-stop-prev', 'h', '← All stops')) +
-      (last ? Bt('b-r', 'btn-stop-next', 'd', 'Finish ✓') : Bt('b-r', 'btn-stop-next', 's', 'I\u2019m at the next stop →', DS(sn + 1))))}</nav>`;
-
-    const ab = $('linebar-stop-' + sn), sc = ab?.parentElement?.parentElement;
-    if (sc) sc.scrollLeft = Math.max(0, ab.offsetLeft - sc.clientWidth / 2 + ab.offsetWidth / 2);
+    D.body.classList.remove('overlay');
+    const s = S[i], sn = i + 1, id = SN[i], last = i === tot - 1, nid = last ? null : SN[i + 1], leg = nid ? fr(id, nid) : null, stp = leg ? R.stepsFor(G, leg) : [];
+    cRt = leg; cTgt = nid; cHl = null; clrS(); fSel = leg && ND[nid].floor !== ND[id].floor ? 'all' : ND[id].floor;
+    D.title = `Stop ${sn}: ${s.title} — TAPPA`; upd(); flyNd(id, .65);
+    app.classList.toggle('exp', exp);
+    app.innerHTML = DV('fb', DV('fc m0', `<div class="disc tn"${A0}>${sn}</div><div class="m0">${DV('k', `Line 1 · G.${E(s.gallery)} · F${fL(ND[id].floor)}`)}<h1>${E(s.title)}</h1></div>`) + xBt()) +
+      `<p class="sm"><strong>${E(s.artist)}</strong>${s.year ? ' · ' + E(s.year) : ''} — ${E(s.area)}</p>` +
+      RW((i ? Bt('', 'btn-stop-prev', 's', '← Prev', DS(i)) : Bt('', 'btn-stop-prev', 'h', '← Overview')) + (last ? Bt('b-r', 'btn-stop-finish', 'd', 'Finish ✓') : Bt('b-r', 'btn-stop-next', 's', 'Next stop →', DS(sn + 1)))) +
+      (!last ? RW(Bt('b-i', 'btn-stop-navigate', 'np', `Turn-by-turn (${leg ? leg.distance_m + ' m' : ''}) →`, DN(nid))) : DV('ssec', `<h3>Final stop · Onward</h3>${DV('chips', qCh(`stop${sn}-dest`, id))}`)) +
+      lBar(i) + (exp || W.innerWidth >= 900 ? `<p class="story">${E(s.story)}</p>${!last && stp.length > 1 ? `<p class="sm"><strong>Next:</strong> ${E(stp[1].text)}</p>` : ''}${gSld()}` : '');
+    const ab = $('linebar-stop-' + sn), sc = ab?.parentElement?.parentElement; if (sc) sc.scrollLeft = Math.max(0, ab.offsetLeft - sc.clientWidth / 2 + ab.offsetWidth / 2);
   }
 
   function rNav(did) {
+    D.body.classList.remove('overlay');
     const dest = ND[did], nk = `${pos}|${did}|${sf ? 1 : 0}`;
     if (navS.k !== nk) navS = { k: nk, act: null, chk: new Set() };
-    if (pos === did) {
-      V(`Navigate to ${dest.name} — TAPPA`);
-      app.innerHTML = vw(DV('k', 'Navigator') + '<h1>You are already here</h1>' +
-        `<p class="lead"><strong>${E(dest.name)}</strong> (Floor ${fL(dest.floor)}) is your last tap.</p>` +
-        DV('row', Bt('b-r', 'btn-nav-back-here', 'h', 'Back to the line') + Bt('', 'btn-nav-reloc-here', 'sh', 'Choose another place')));
-      return;
-    }
-    const route = fr(pos, did);
+    const route = pos === did ? null : fr(pos, did);
     if (!route) {
-      V('No Route — TAPPA');
-      app.innerHTML = vw(DV('k', 'Navigator') + '<h1>No route found</h1>' +
-        `<p class="lead">No ${sf ? 'step-free ' : ''}path from ${E(ND[pos].name)} to ${E(dest.name)}.</p>` +
-        DV('row', (sf ? Bt('b-r', 'btn-nav-try-stairs', 'sf', 'Try with stairs') : '') + Bt('', 'btn-nav-back-none', 'h', 'Back to the line')));
+      cRt = cHl = null; cTgt = pos === did ? null : did; upd(); D.title = 'Navigator — TAPPA';
+      app.innerHTML = HD('Navigator', pos === did ? 'You are already here' : 'No route found') + `<p class="sm">${pos === did ? `<strong>${E(dest.name)}</strong> (F${fL(dest.floor)})` : `No ${sf ? 'step-free ' : ''}path.`}</p>` +
+        RW((pos !== did && sf ? Bt('b-r', 'btn-nav-try-stairs', 'sf', 'Try stairs') : '') + Bt(pos === did ? 'b-r' : '', 'btn-nav-back-none', 'h', 'Back to 3D map'));
       return;
     }
-    V(`Navigate to ${dest.name} — TAPPA`, true);
-    const steps = R.stepsFor(G, route), fl = actF(route.path), hl = navS.act !== null ? steps[navS.act] : null;
-    const maps = fl.map((f, x) => (x ? xfer(steps, fl[x - 1], f, 'nav-transfer-' + x) : '') + DV('fbl', svgMap(f, { uid: `nav-f${fL(f)}`, path: route.path, route, cur: pos, tgt: did, hl }))).join('');
-    const list = steps.map((st, idx) => {
-      const a = navS.act === idx, c = navS.chk.has(idx), v = st.kind === 'stairs' || st.kind === 'elevator';
-      const bg = v ? `F${fL(st.fromFloor)}→F${fL(st.toFloor)}` : (st.distance_m > 0 ? `${st.distance_m} m` : '');
-      const mt = st.kind === 'corridor' ? `Floor ${fL(st.fromFloor)}${a ? ' · Highlighted' : ''}` : (v ? (st.kind === 'elevator' ? 'Step-free elevator' : 'Stairs') : '');
-      return `<li>${B(`sc${a ? ' act' : ''}${c ? ' chk' : ''}${v ? ' v' : ''}${st.kind === 'arrive' ? ' a' : ''}`, 'nav-step-' + idx, 'ns',
-        `<span class="si"${AH}>${c ? ico('M3.5 8.5l3 3 6-6.5', 2.2) : sIco(st)}</span>` +
-        SP('sb', SP('st', E(st.text)) + (mt ? SP('sm2 tn', E(mt)) : '')) + (bg ? SP('sbg tn', E(bg)) : ''), ` aria-pressed="${c}"${DS(idx)}`)}</li>`;
-    }).join('');
-
-    app.innerHTML = vw(DV('k', `Navigator · from ${E(ND[pos].name)} (F${fL(ND[pos].floor)})`) + `<h1>To ${E(dest.name)}</h1>` +
-      DV('meta', MP(route.distance_m + ' m') + MP('~' + route.minutes + ' min') + MP(fl.length + ' floor' + (fl.length > 1 ? 's' : '')) + (sf ? MP('Elevator only', 'acc') : '')) +
-      sfSw('switch-stepfree-nav', 'Elevator only — no stairs') +
-      DV('nsplit', SC('Route floor maps', maps, 'nm') + SC('Turn-by-turn directions', DV('km', 'Turn by turn · tap to highlight, tap again to check') + `<ol class="steps">${list}</ol>` +
-        cNote('Schematic distances — verify on site.') +
-        DV('row mt16', Bt('b-r', 'btn-nav-arrive', 'ar', 'Arrived — update position', DN(did)) + Bt('', 'btn-nav-cancel', 'h', 'Cancel')))));
-  }
-
-  function rMap(f) {
-    const all = f === 'all', line = lr(SN), pf = ND[pos].floor;
-    V(all ? 'Full Museum Map — TAPPA' : `Floor ${fL(f)} Map — TAPPA`, all);
-    const tabs = TB('tab-floor-all', all, 'm', 'f', 'all', 'All') + FL.map(n =>
-      TB('tab-floor-' + fL(n), n === f, 'm', 'f', n, `${n === pf ? `<span class="ty"${AL('You are on this floor')}></span>` : ''}<span>F${fL(n)}</span>`)
-    ).join('');
-    let pBar = '';
-    if (sel && ND[sel] && (all || ND[sel].floor === f)) {
-      const pn = ND[sel], rt = sel === pos ? null : fr(pos, sel);
-      pBar = `<div class="box" id="map-poi-bar" role="region"${AL('Selected place')}>${DV('fb mb8', `<div>${DV('k', `Selected · Floor ${fL(pn.floor)}`)}<h2>${E(pn.name)}${rt ? ` · ${rt.distance_m} m` : ' · Here'}</h2></div>` +
-        B('pb scls', 'btn-poi-close', 'cp', '✕', AL('Dismiss selection')))}${DV('row', (sel !== pos ? Bt('b-r b-c', 'btn-poi-nav', 'np', `Navigate here${rt ? ` (${rt.distance_m} m)` : ''}`, DN(sel)) : '') + Bt('b-c', 'btn-poi-pos', 'p', 'I\u2019m here', DN(sel)))}</div>`;
-    }
-    const body = all
-      ? DV('fm-grid', [...FL].reverse().map(n => {
-          const h = n === pf, cnt = SN.filter(id => ND[id].floor === n).length;
-          return DV(`fm-card${h ? ' here' : ''}`,
-            DV('fm-hd',
-              `<div>${DV('k', `Floor ${fL(n)}${cnt ? ` · ${cnt} stop${cnt > 1 ? 's' : ''}` : ''}`)}${h ? SP('fm-here', SP('pos-dot', '') + `You are here · ${E(ND[pos].name)}`) : ''}</div>` +
-              B('pb b-s', 'btn-focus-f' + fL(n), 'm', `Focus F${fL(n)} →`, ` data-f="${n}"`)) +
-            svgMap(n, { uid: `all-f${fL(n)}`, path: line?.path, cur: pos, sel, poiSel: true }));
-        }).join(''))
-      : svgMap(f, { uid: `map-f${fL(f)}`, path: line?.path, cur: pos, sel, poiSel: true });
-    app.innerHTML = vw(DV('k', `Building map · ${E(LN.name)}`) + (all ? '<h1>Full museum map (all 4 floors)</h1>' : '<h1>Follow the red line</h1>') +
-      `<p class="sm">Computed leg by leg (<strong>${line ? `${line.distance_m} m · ~${line.minutes} min` : ''}</strong>). Tap any stop or amenity. You are at <strong>${E(ND[pos].name)}</strong> (F${fL(pf)}).</p>` +
-      sfSw('switch-stepfree-map', line ? `Line total: ${line.distance_m} m (~${line.minutes} min)` : 'Elevator only') +
-      `<div class="ftabs" role="tablist"${AL('Building floors')}>${tabs}</div>` +
-      (all ? pBar + body : body + pBar) +
-      DV('legend', SP('fc', SP('ll', '') + 'Computed route') + SP('fc', SP('ld', '') + 'You are here') + SP('fc', SP('lc', 'STAIRS') + SP('le', 'ELEV') + 'Floor cores')) +
-      cNote(`${SCH}. Verify on site.`) +
-      DV('row', Bt('b-r', 'btn-map-start', 's', 'Start the tour', DS(1)) + Bt('', 'btn-map-home', 'h', 'All stops')));
+    const steps = R.stepsFor(G, route), fls = [...new Set(route.path.map(id => ND[id]?.floor).filter(x => x !== undefined))];
+    cRt = route; cTgt = did; cHl = navS.act !== null ? steps[navS.act] : null; fSel = fls.length > 1 ? 'all' : fls[0];
+    D.title = `To ${dest.name} — TAPPA 3D`; upd();
+    if (cHl?.edgeIndices?.length) { const mid = ND[route.path[cHl.edgeIndices[0]]]; if (mid) flyNd(mid.id, .58); }
+    else { const a = n3(ND[pos], 2), b = n3(dest, 2); flyTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, fls.length > 1 ? 1.08 : .76); }
+    app.classList.toggle('exp', exp);
+    app.innerHTML = HD(`Route · from ${ND[pos].name} (F${fL(ND[pos].floor)})`, 'To ' + dest.name, xBt()) +
+      MT(MP(route.distance_m + ' m', 'acc') + MP('~' + route.minutes + ' min') + MP(fls.length + 'F', 'sub') + (sf ? MP('Elevator', 'acc') : '')) +
+      SW('switch-stepfree-nav', 'Elevator only') + gSld() +
+      `<div class="km sfg">Tap step to focus · tap again to check</div><ol class="steps">${steps.map((st, idx) => { const a = navS.act === idx, c = navS.chk.has(idx), v = st.kind === 'stairs' || st.kind === 'elevator', bgL = v ? `F${fL(st.fromFloor)}→F${fL(st.toFloor)}` : st.distance_m > 0 ? `${st.distance_m} m` : '', mt = st.kind === 'corridor' ? `F${fL(st.fromFloor)}${a ? ' · Focused' : ''}` : v ? (st.kind === 'elevator' ? 'Elevator' : 'Stairs') : ''; return `<li>${B(`sc${a ? ' act' : ''}${c ? ' chk' : ''}${v ? ' v' : ''}${st.kind === 'arrive' ? ' a' : ''}`, 'nav-step-' + idx, 'ns', `<span class="si"${A0}>${c ? '✓' : (ICO[st.kind] || ICO[st.turn] || '↑')}</span>${SP('sb', SP('st', E(st.text)) + (mt ? SP('sm2 tn', E(mt)) : ''))}${bgL ? SP('sbg tn', E(bgL)) : ''}`, ` aria-pressed="${c}"${DS(idx)}`)}</li>`; }).join('')}</ol>${DV('calib', SCH)}` +
+      RW(Bt('b-r', 'btn-nav-arrive', 'ar', 'Arrived — I\u2019m here', DN(did)) + Bt('', 'btn-nav-cancel', 'h', 'Close'));
   }
 
   function rDone() {
-    V('Tour Complete — TAPPA');
-    const full = lr(SN), chips = qChips('done-dest', pos);
-    app.innerHTML = vw(DV('k', `End of the line · ${E(LN.name)}`) + '<h1>You completed the line.</h1>' +
-      `<p class="lead">From <em>${E(S[0].title)}</em> to <em>${E(S[tot - 1].title)}</em> — ${tot} stops routed live.</p>` +
-      DV('meta', MP(`${vis.size} of ${tot} visited`, 'acc') + (full ? MP(`${full.distance_m} m · ~${full.minutes} min`) : '') + MP(FL.length + ' floors')) +
-      (chips ? SC('Where next', DV('k', `Where next · from ${E(ND[pos].name)}`) + DV('chips', chips), 'box') : '') +
-      DV('row', Bt('b-r', 'btn-done-home', 'h', 'Back to the start') + Bt('', 'btn-done-map', 'm', 'Full museum map', ' data-f="all"')) +
-      DV('row', Bt('b-s', 'btn-done-reset', 'rv', 'Reset visited stops')));
+    D.body.classList.add('overlay'); D.title = 'Tour Complete — TAPPA';
+    const full = lr(SN), chips = qCh('done-dest', pos);
+    app.innerHTML = DV('ov-in', HD(`End · ${LN.name}`, 'You completed the line.') + `<p class="sm">${tot} stops routed live.</p>` +
+      MT(MP(`${vis.size}/${tot} visited`, 'acc') + (full ? MP(`${full.distance_m} m · ~${full.minutes} min`) : '') + MP(FL.length + ' floors')) +
+      (chips ? DV('box', DV('k', `Onward · from ${E(ND[pos].name)}`) + DV('chips', chips)) : '') +
+      RW(Bt('b-r', 'btn-done-home', 'h', 'Back to 3D map') + Bt('b-s', 'btn-done-reset', 'rv', 'Reset visited')));
   }
 
   function rTags() {
-    V('Printable Test Tags — TAPPA');
-    const base = L.href.split('#')[0];
-    const items = tTab === 'stops'
-      ? S.map((s, i) => ({ k: 's' + (i + 1), l: `TAPPA · STOP ${i + 1} · GALLERY ${s.gallery}`, t: s.title, h: '#s' + (i + 1) }))
-      : G.destinations.map(id => ({ k: 'pos-' + id, l: `TAPPA · VENUE TAG · FLOOR ${fL(ND[id].floor)}`, t: ND[id].name, h: '#pos:' + id }));
-    const cards = items.map((it, idx) => {
-      const u = base + it.h;
-      return `<article class="tag">${DV('tn2 tn', E(it.l))}${DV('tt', E(it.t))}<div class="tqr" id="qr-${idx}"></div>${DV('url', E(u))}` +
-        DV('tacts noprint', B('pb b-r', 'btn-sim-' + E(it.k), 'sm', 'Simulate tap', ` data-h="${E(it.h)}"`) + B('pb b-s', 'btn-copy-' + E(it.k), 'cu', 'Copy URL', ` data-u="${E(u)}"`)) + '</article>';
-    }).join('');
-    app.innerHTML = vw(DV('k', 'Field test kit') + '<h1>Printable test tags</h1>' +
-      '<p class="sm">Print and place at entrances or galleries. Each QR carries the exact NFC deep link.</p>' +
-      `<div class="seg noprint" role="tablist"${AL('Tag category')}>${TB('btn-tags-stops', tTab === 'stops', 'tf', 'f', 'stops', `Line 1 Stops (${tot})`)}${TB('btn-tags-venue', tTab === 'venue', 'tf', 'f', 'venue', `Venue Tags (${G.destinations.length})`)}</div>` +
-      DV('tgrid', cards) + DV('row noprint mt16', Bt('b-r', 'btn-tags-print', 'pr', 'Print sheet') + Bt('', 'btn-tags-back', 'h', 'Back to home')));
-    const hasQR = typeof W.qrcode === 'function';
-    items.forEach((it, idx) => {
-      const sl = $('qr-' + idx); if (!sl) return;
-      if (hasQR) { try { const q = W.qrcode(0, 'M'); q.addData(base + it.h); q.make(); sl.innerHTML = q.createSvgTag({ cellSize: 3, margin: 4, scalable: true }); return; } catch (_) {} }
-      sl.innerHTML = DV('surf qroff', '<strong>QR Offline</strong>Deep link ready below.');
-    });
+    D.body.classList.add('overlay'); D.title = 'Test Tags — TAPPA';
+    const base = L.href.split('#')[0], items = tTab === 'stops'
+      ? S.map((s, i) => ({ k: 's' + (i + 1), l: `STOP ${i + 1} · G.${s.gallery}`, t: s.title, h: '#s' + (i + 1) }))
+      : G.destinations.map(id => ({ k: 'pos-' + id, l: `VENUE · F${fL(ND[id].floor)}`, t: ND[id].name, h: '#pos:' + id }));
+    app.innerHTML = DV('ov-in', HD('Field kit', 'Printable test tags') + '<p class="sm">QR carries NFC link.</p>' +
+      `<div class="seg noprint" role="tablist"${AL('Category')}>${TB('btn-tags-stops', tTab === 'stops', 'tf', 'f', 'stops', `Line 1 (${tot})`)}${TB('btn-tags-venue', tTab === 'venue', 'tf', 'f', 'venue', `Venue (${G.destinations.length})`)}</div>` +
+      DV('tgrid', items.map((it, idx) => `<article class="tag">${DV('tn2 tn', E(it.l))}${DV('tt', E(it.t))}<div class="tqr" id="qr-${idx}"></div>${DV('url', E(base + it.h))}${DV('tacts noprint', B('pb b-r', 'btn-sim-' + E(it.k), 'sm', 'Simulate', ` data-h="${E(it.h)}"`) + B('pb b-s', 'btn-copy-' + E(it.k), 'cu', 'Copy', ` data-u="${E(base + it.h)}"`))}</article>`).join('')) +
+      DV('row noprint', Bt('b-r', 'btn-tags-print', 'pr', 'Print') + Bt('', 'btn-tags-back', 'h', 'Back to 3D map')));
+    items.forEach((it, idx) => { const sl = $('qr-' + idx); if (!sl) return; if (typeof W.qrcode === 'function') { try { const q = W.qrcode(0, 'M'); q.addData(base + it.h); q.make(); sl.innerHTML = q.createSvgTag({ cellSize: 3, margin: 4, scalable: true }); return; } catch (_) {} } sl.innerHTML = DV('qroff', '<strong>QR Offline</strong>Link below.'); });
   }
+
+  /* Search & Sheet */
+  function findM(raw) {
+    const q = raw.trim().toLowerCase(); if (!q) return [];
+    const num = /^\d+$/.test(q) ? +q : null, out = [], add = o => out.push(o);
+    if (num !== null) {
+      const si = S.findIndex(s => +s.gallery === num);
+      if (si >= 0) add({ t: `G.${num} · ${S[si].title}`, m: `Stop ${si + 1}`, a: 's', v: si + 1 });
+      if (num >= 1 && num <= tot) add({ t: `Stop ${num}: ${S[num - 1].title}`, m: `G.${S[num - 1].gallery}`, a: 's', v: num });
+      Z3.forEach((z, idx) => { if (z.r && num >= z.r[0] && num <= z.r[1]) add({ t: `G.${num} · ${z.n}`, m: `F${fL(z.f)}`, a: 'z', v: idx, g: num }); });
+    }
+    S.forEach((s, i) => { if ((s.title + s.artist + s.gallery + s.area).toLowerCase().includes(q) && !out.some(o => o.a === 's' && o.v === i + 1)) add({ t: `Stop ${i + 1}: ${s.title}`, m: `G.${s.gallery}`, a: 's', v: i + 1 }); });
+    G.destinations.forEach(id => { const n = ND[id]; if (n && (n.name + n.type + id).toLowerCase().includes(q)) add({ t: n.name, m: `F${fL(n.floor)}`, a: 'n', v: id }); });
+    Z3.forEach((z, idx) => { if ((z.n + z.d).toLowerCase().includes(q) && !out.some(o => o.a === 'z' && o.v === idx)) add({ t: z.n, m: `F${fL(z.f)}`, a: 'z', v: idx }); });
+    return out.slice(0, 7);
+  }
+  const runM = m => { sRs.hidden = true; sIn.blur(); if (!m) return; if (m.a === 's') tapS(m.v); else { if (nH(L.hash)) go(''); m.a === 'n' ? selNode(m.v) : selZone(m.v, m.g); } };
+  on(sIn, 'input', () => { cMs = findM(sIn.value); sRs.hidden = !cMs.length; if (cMs.length) sRs.innerHTML = cMs.map((m, i) => B('sri', 'sres-' + i, 'sr', `<span>${E(m.t)}</span>${SP('sri-m tn', E(m.m))}`, ' role="option"' + DS(i))).join(''); });
+  on(sIn, 'keydown', e => { if (e.key === 'Enter') { e.preventDefault(); cMs = findM(sIn.value); cMs.length ? runM(cMs[0]) : say('No match'); } else if (e.key === 'Escape') sRs.hidden = true; });
 
   function rSheet() {
     const cn = ND[pos];
-    const nr = near(pos).slice(0, 6).map(x => B('snb', 'sheet-near-' + E(x.id), 'sn', `<span>${E(x.n.name)}</span>${SP('snm tn', `${x.r.distance_m} m · ~${x.r.minutes} min · F${fL(x.n.floor)}`)}`, DN(x.id))).join('');
-    const fls = FL.map(f => {
-      const sfN = SN.filter(id => ND[id].floor === f), dfN = G.destinations.filter(id => ND[id]?.floor === f && !sfN.includes(id));
-      const bs = sfN.map(id => B(`pb slb${id === pos ? ' cur' : ''}`, 'sheet-loc-' + E(id), 'ps', `Stop ${SI[id] + 1} · G.${E(S[SI[id]].gallery)}`, DN(id)))
-        .concat(dfN.map(id => B(`pb slb${id === pos ? ' cur' : ''}`, 'sheet-loc-' + E(id), 'ps', E(ND[id].name), DN(id)))).join('');
-      return DV('sfg', DV('km', 'Floor ' + fL(f)) + DV('sg', bs));
-    }).join('');
-    sBd.innerHTML = DV('box', DV('k', `Current position · Floor ${fL(cn.floor)}`) + `<h2>${E(cn.name)}</h2>` + DV('sm', 'Updates only on tap — no GPS, no tracking.')) +
-      sfSw('switch-stepfree-sheet', 'Applies to all maps & routes') +
-      DV('ssec', '<h3>Nearest places from here</h3>' + DV('snl', nr)) +
-      DV('ssec', '<h3>I\u2019m at… (simulate tag tap)</h3>' + fls);
+    sBd.innerHTML = DV('box', DV('k', `Current · F${fL(cn.floor)}`) + `<h2>${E(cn.name)}</h2>` + DV('sm', 'Updates on tap — no GPS.')) +
+      SW('switch-stepfree-sheet', '3D &amp; 2D routes') +
+      DV('ssec', '<h3>Nearest</h3>' + DV('snl', near(pos).slice(0, 6).map(x => B('snb', 'sheet-near-' + E(x.id), 'sn', `<span>${E(x.n.name)}</span>${SP('snm tn', `${x.r.distance_m} m · F${fL(x.n.floor)}`)}`, DN(x.id))).join(''))) +
+      DV('ssec', '<h3>I\u2019m at…</h3>' + FL.map(f => {
+        const sN = SN.filter(id => ND[id].floor === f), dN = G.destinations.filter(id => ND[id]?.floor === f && !sN.includes(id));
+        return DV('sfg', DV('km', 'Floor ' + fL(f)) + DV('sg', sN.map(id => B(`pb slb${id === pos ? ' cur' : ''}`, 'sheet-loc-' + E(id), 'ps', `Stop ${SI[id] + 1} · G.${E(S[SI[id]].gallery)}`, DN(id))).concat(dN.map(id => B(`pb slb${id === pos ? ' cur' : ''}`, 'sheet-loc-' + E(id), 'ps', E(ND[id].name), DN(id)))).join('')));
+      }).join(''));
   }
-
   const oSh = tr => { lTr = tr || D.activeElement; sOp = true; rSheet(); bg.forEach(x => { if (x) x.inert = true; }); bd.hidden = sh.hidden = false; wf.setAttribute('aria-expanded', 'true'); cBt.focus(); };
   const cSh = nf => { if (!sOp) return; sOp = false; bg.forEach(x => { if (x) x.inert = false; }); bd.hidden = sh.hidden = true; wf.setAttribute('aria-expanded', 'false'); if (!nf && lTr?.focus) lTr.focus(); };
+  const cTxt = u => navigator.clipboard?.writeText ? navigator.clipboard.writeText(u).then(() => true, () => false) : Promise.resolve(false);
 
-  function cFb(u) {
-    try {
-      const ta = D.createElement('textarea');
-      ta.value = u; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
-      D.body.appendChild(ta); ta.select();
-      const ok = !!(D.execCommand && D.execCommand('copy'));
-      ta.remove(); return ok;
-    } catch (_) { return false; }
-  }
-  const cTxt = u => navigator.clipboard?.writeText ? navigator.clipboard.writeText(u).then(() => true, () => cFb(u)) : Promise.resolve(cFb(u));
-
+  /* Router & Events */
   function render(o) {
     const h = nH(L.hash);
-    if (h === '#app' && app.innerHTML) { app.focus(); return; }
+    if (h === '#app' && app.innerHTML) return app.focus();
     if (o?.ev && h === lH) return;
-    lH = h;
+    lH = h; sRs.hidden = true;
     const inP = o?.top === false, fid = inP ? D.activeElement?.id : null;
-    an = !inP || !!o?.init;
     const ms = h.match(/^#s(\d+)$/), mm = h.match(/^#map(all|[Gg]|\d+)?$/i), mn = h.match(/^#nav:([A-Za-z0-9-]+)$/), mp = h.match(/^#pos:([A-Za-z0-9-]+)$/);
     const mf = mm ? (!mm[1] || mm[1].toLowerCase() === 'all' ? 'all' : mm[1].toUpperCase() === 'G' ? 0 : +mm[1]) : null;
-    if (h === '#tags') { updH(); rTags(); }
-    else if (h === '#done') { updH(); rDone(); }
-    else if (mf === 'all' || (mf !== null && FL.includes(mf))) { updH(); rMap(mf); }
-    else if (mn && ND[mn[1]]) { updH(); rNav(mn[1]); }
-    else if (mp && ND[mp[1]]) { pos = mp[1]; if (SI[pos] !== undefined) mkV(SI[pos] + 1); updH(); say(`Position set to ${ND[pos].name}, Floor ${fL(ND[pos].floor)}`); rHome(); }
-    else if (ms && +ms[1] >= 1 && +ms[1] <= tot) { const n = +ms[1]; pos = SN[n - 1]; mkV(n); updH(); rStop(n - 1); }
-    else { updH(); rHome(); }
+    if (h === '#tags') { uHUD(); rTags(); }
+    else if (h === '#done') { uHUD(); rDone(); }
+    else if (mn && ND[mn[1]]) rNav(mn[1]);
+    else if (ms && +ms[1] >= 1 && +ms[1] <= tot) { const n = +ms[1]; pos = SN[n - 1]; mkV(n); exp = false; rStop(n - 1); }
+    else if (mp && ND[mp[1]]) { pos = mp[1]; if (SI[pos] !== undefined) mkV(SI[pos] + 1); clrS(); cRt = cTgt = cHl = null; fSel = ND[pos].floor; upd(); rDock(); flyNd(pos, .7); say(`Position: ${ND[pos].name}`); }
+    else if (mf === 'all' || (mf !== null && FL.includes(mf))) { fSel = mf; clrS(); exp = false; upd(); rDock(); flyDef(fSel); }
+    else { fSel = 'all'; cRt = cTgt = cHl = null; exp = false; upd(); rDock(); flyDef('all'); }
     if (fid) $(fid)?.focus({ preventScroll: true });
-    if (!inP) W.scrollTo(0, 0);
+    if (!inP) app.scrollTop = 0;
   }
 
   const ACT = M({
-    s: el => tapS(+el.dataset.s), h: () => go(''),
-    m: el => { sel = null; const fv = el.dataset.f; go(fv === 'all' ? '#mapAll' : '#map' + fL(fv !== undefined && fv !== '' ? +fv : ND[pos].floor)); },
+    s: el => tapS(+el.dataset.s), h: () => { clrS(); go(''); },
+    fl: el => { const v = el.dataset.f; fSel = v === 'all' ? 'all' : +v; if (selZ !== null && fSel !== 'all' && Z3[selZ].f !== fSel) clrS(); go(fSel === 'all' ? '#mapAll' : '#map' + fL(fSel)); },
+    rc: () => { const n = ND[pos]; if (n) { if (fSel !== 'all' && fSel !== n.floor) { fSel = n.floor; upd(); } flyNd(pos, .65); } },
+    vm: () => { if (!h3d) return; m2d = !m2d; uHUD(); r2D(); if (!m2d) { rs3D(); sync3D(); } },
     t: () => go('#tags'), d: () => go('#done'), sf: () => setSF(!sf),
-    np: el => { if (ND[el.dataset.n]) go('#nav:' + el.dataset.n); },
-    sp: el => { sel = sel === el.dataset.n ? null : el.dataset.n; render({ top: false }); },
-    cp: () => { sel = null; render({ top: false }); },
-    p: el => setP(el.dataset.n, true),
-    ar: el => { const id = el.dataset.n; if (ND[id]) { pos = id; if (SI[id] !== undefined) mkV(SI[id] + 1); updH(); say('Arrived at ' + ND[id].name); } go(''); },
+    ex: () => { exp = !exp; app.classList.toggle('exp', exp); const h = nH(L.hash), b = $('btn-dock-toggle'); if (b) b.textContent = exp ? '⌄' : '⌃'; if (h.startsWith('#s')) rStop(+h.slice(2) - 1); else if (!h || h.startsWith('#map') || h.startsWith('#pos:')) rDock(); },
+    cs: () => { clrS(); cTgt = null; sync3D(); r2D(); rDock(); },
+    sn2: el => selNode(el.dataset.n), sr: el => runM(cMs[+el.dataset.s]),
+    np: el => { if (ND[el.dataset.n]) go('#nav:' + el.dataset.n); }, p: el => setP(el.dataset.n, true),
+    ar: el => { const id = el.dataset.n; if (ND[id]) { pos = id; if (SI[id] !== undefined) mkV(SI[id] + 1); uHUD(); say('Arrived: ' + ND[id].name); } go(''); },
     ns: el => { const i = +el.dataset.s; if (navS.act === i) navS.chk.has(i) ? navS.chk.delete(i) : navS.chk.add(i); else navS.act = i; render({ top: false }); },
     sh: el => oSh(el),
-    ps: el => {
-      const id = el.dataset.n;
-      if (!ND[id]) { cSh(); return; }
-      if (SI[id] !== undefined) { cSh(true); go('#s' + (SI[id] + 1)); return; }
-      const h = nH(L.hash);
-      if (h.startsWith('#s') || h.startsWith('#pos:')) { cSh(true); go('#pos:' + id); return; }
-      cSh(); setP(id, true);
-    },
-    sn: el => { const id = el.dataset.n; cSh(true); if (ND[id]) go('#nav:' + id); },
-    tf: el => { tTab = el.dataset.f || 'stops'; render({ top: false }); },
-    sm: el => go(el.dataset.h),
-    cu: el => { cTxt(el.dataset.u).then(ok => { el.textContent = ok ? 'Copied ✓' : 'Copy failed'; setTimeout(() => { el.textContent = 'Copy URL'; }, 1400); }); },
-    pr: () => W.print(),
-    rv: () => { vis = new Set(); svV(); say('Visited stops cleared'); render({ top: false }); }
+    ps: el => { const id = el.dataset.n; if (!ND[id]) return cSh(); if (SI[id] !== undefined) { cSh(true); return go('#s' + (SI[id] + 1)); } const h = nH(L.hash); if (h.startsWith('#s') || h.startsWith('#pos:')) { cSh(true); return go('#pos:' + id); } cSh(); setP(id, true); flyNd(id, .68); },
+    sn: el => { cSh(true); if (ND[el.dataset.n]) go('#nav:' + el.dataset.n); },
+    tf: el => { tTab = el.dataset.f || 'stops'; render({ top: false }); }, sm: el => go(el.dataset.h),
+    cu: el => { cTxt(el.dataset.u).then(ok => { el.textContent = ok ? 'Copied ✓' : 'Failed'; setTimeout(() => { el.textContent = 'Copy URL'; }, 1400); }); },
+    pr: () => W.print(), rv: () => { vis = new Set(); svV(); say('Cleared'); render({ top: false }); }
   });
 
   const run = t => { const el = t.closest('[data-a]'); if (el && ACT[el.dataset.a]) ACT[el.dataset.a](el); };
-  D.addEventListener('click', e => {
-    if (e.target.closest('#skip-to-main')) { e.preventDefault(); cSh(); app.focus(); return; }
-    if (e.target.closest('#brand-home')) { e.preventDefault(); cSh(true); go(''); return; }
-    if (e.target.closest('#btn-wayfinder')) { sOp ? cSh() : oSh(wf); return; }
-    if (e.target.closest('#btn-sheet-close') || e.target === bd) { cSh(); return; }
+  on(D, 'click', e => {
+    if (e.target.closest('#skip-to-main')) { e.preventDefault(); cSh(); return app.focus(); }
+    if (e.target.closest('#brand-home')) { e.preventDefault(); cSh(true); clrS(); return go(''); }
+    if (e.target.closest('#btn-wayfinder')) return sOp ? cSh() : oSh(wf);
+    if (e.target.closest('#btn-sheet-close') || e.target === bd) return cSh();
+    if (!e.target.closest('.sbox')) sRs.hidden = true;
     run(e.target);
   });
-  D.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && sOp) { e.preventDefault(); cSh(); return; }
-    if (e.key === 'Tab' && sOp) {
-      const fs = [...sh.querySelectorAll('button:not([disabled]),[href],[tabindex]:not([tabindex="-1"])')].filter(x => x.offsetParent !== null);
-      if (fs.length) {
-        const a = fs[0], z = fs[fs.length - 1];
-        if (e.shiftKey && (D.activeElement === a || !sh.contains(D.activeElement))) { e.preventDefault(); z.focus(); }
-        else if (!e.shiftKey && (D.activeElement === z || !sh.contains(D.activeElement))) { e.preventDefault(); a.focus(); }
-      }
-      return;
-    }
+  on(D, 'input', e => { if (e.target?.id === 'slider-gap') { gap = +e.target.value; const gv = $('gap-val'); if (gv) gv.textContent = gap; sync3D(); } });
+  on(D, 'keydown', e => {
+    if (e.key === 'Escape' && sOp) { e.preventDefault(); return cSh(); }
+    if (e.key === 'Tab' && sOp) { const fs = [...sh.querySelectorAll('button,[href],[tabindex]:not([tabindex="-1"])')].filter(x => x.offsetParent !== null); if (fs.length) { const a = fs[0], z = fs[fs.length - 1]; if (e.shiftKey && (D.activeElement === a || !sh.contains(D.activeElement))) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && (D.activeElement === z || !sh.contains(D.activeElement))) { e.preventDefault(); a.focus(); } } return; }
     if ((e.key === 'Enter' || e.key === ' ') && e.target?.getAttribute?.('role') === 'button') { e.preventDefault(); run(e.target); }
   });
-  W.addEventListener('hashchange', () => { cSh(true); render({ top: true, ev: true }); });
-  W.addEventListener('popstate', () => { cSh(true); render({ top: true, ev: true }); });
+  on(W, 'hashchange', () => { cSh(true); render({ top: true, ev: true }); });
+  on(W, 'popstate', () => { cSh(true); render({ top: true, ev: true }); });
 
-  rFoot();
+  h3d = init3D(); if (!h3d) m2d = true;
   render({ top: false, init: true });
 })();
-

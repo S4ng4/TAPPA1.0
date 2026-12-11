@@ -152,6 +152,44 @@
       "stops": ["G100", "G104", "G211", "G261", "G273", "G282", "G306", "G344", "G347", "G364"]
     }
   },
-  "destinations": ["CAFE1", "CAFE2", "STORE1", "WC1", "WC0", "DORR2", "PERIOD3", "ASIA1", "MOD1", "FORUM", "ENT-E", "WEST", "ENT-N"]
+  "destinations": ["CAFE1", "CAFE2", "STORE1", "WC1", "WC0", "DORR2", "PERIOD3", "ASIA1", "MOD1", "FORUM", "ENT-E", "WEST", "ENT-N"],
+  "zones3d": [
+    {"f": 2, "n": "Modern & Contemporary Art", "d": "North wing · Galleries 266–288", "c": "#f2dc8a", "b": [303,127,443,490], "r": [266,288], "node": "MOD1"},
+    {"f": 2, "n": "European Art 1850–1900", "d": "Galleries 250–265", "c": "#b9c0e4", "b": [303,490,610,628], "r": [250,265], "node": "G261"},
+    {"f": 2, "n": "American Art 1850–1950", "d": "South wing · Galleries 200–220", "c": "#b9dbb4", "b": [945,127,1085,490], "r": [200,220], "node": "G211"},
+    {"f": 2, "n": "Special Exhibitions (Dorrance)", "d": "Temporary exhibition galleries", "c": "#d2a6d6", "b": [778,494,1087,628], "node": "DORR2"},
+    {"f": 2, "n": "Prints & Drawings", "d": "Galleries 221–223", "c": "#f1b5b5", "b": [800,494,910,512], "r": [221,223], "e": 0.5, "node": "DORR2"},
+    {"f": 2, "n": "Great Stair Hall", "d": "Monumental stairs & Diana sculpture", "c": "#e9e6df", "b": [610,455,778,628], "node": "GSH2"},
+    {"f": 2, "n": "East Entrance (Parkway)", "d": "Rocky Steps · Benjamin Franklin Pkwy", "c": "#ffffff", "b": [610,372,778,455], "node": "ENT-E"},
+    {"f": 2, "n": "Balcony Café", "d": "Terrace dining overlooking West", "c": "#f0d9b5", "b": [790,628,900,712], "node": "CAFE2"},
+    {"f": 3, "n": "American Art Period Rooms", "d": "Galleries 385–389", "c": "#b9dbb4", "b": [312,1183,345,1310], "r": [385,389], "e": 0.5, "node": "PERIOD3"},
+    {"f": 3, "n": "European Art 1500–1850", "d": "North wing · Galleries 376–399", "c": "#eec3d3", "b": [305,1022,452,1385], "r": [376,399], "node": "G364"},
+    {"f": 3, "n": "European Art 1500–1850", "d": "Galleries 350–375", "c": "#eec3d3", "b": [305,1385,612,1522], "r": [350,375], "node": "G364"},
+    {"f": 3, "n": "European Art 1100–1500", "d": "Galleries 300–320", "c": "#b7cfe8", "b": [780,1385,1087,1522], "r": [300,320], "node": "G306"},
+    {"f": 3, "n": "Asian Art", "d": "South wing · Galleries 322–344", "c": "#e2e5ae", "b": [938,1022,1087,1385], "r": [322,344], "node": "ASIA1"},
+    {"f": 3, "n": "Asian Art", "d": "Gallery 321", "c": "#e2e5ae", "b": [1040,1385,1087,1412], "r": [321,321], "e": 0.5, "node": "ASIA1"},
+    {"f": 3, "n": "Arms & Armor", "d": "Galleries 345–349", "c": "#f4c9a4", "b": [612,1522,780,1620], "r": [345,349], "node": "G347"},
+    {"f": 3, "n": "Great Stair Hall Balcony", "d": "Upper overlook of Great Stair Hall", "c": "#e9e6df", "b": [612,1350,780,1522], "node": "GSH3"},
+    {"f": 1, "n": "Non-Public Area", "d": "Staff & back-of-house wing", "c": "#9aa3a8", "b": [335,988,457,1300], "node": "ELEV1N"},
+    {"f": 1, "n": "Photography", "d": "Galleries 156–157", "c": "#f1b5b5", "b": [333,1300,375,1418], "r": [156,157], "node": "PHOTO1"},
+    {"f": 1, "n": "Special Exhibitions", "d": "Galleries 150–155", "c": "#d2a6d6", "b": [375,1300,565,1418], "r": [150,155], "node": "SPEC1"},
+    {"f": 1, "n": "Design Store", "d": "Museum gift & design shop", "c": "#d8d8d8", "b": [565,1300,598,1418], "node": "STORE1"},
+    {"f": 1, "n": "Forum Balcony", "d": "Overlook above the Forum", "c": "#e9e6df", "b": [598,1270,745,1418], "node": "GSH1"},
+    {"f": 1, "n": "American Gallery Store", "d": "Museum shop", "c": "#d8d8d8", "b": [745,1300,778,1418], "node": "G100"},
+    {"f": 1, "n": "American Art 1650–1850", "d": "Galleries 100–108", "c": "#b9dbb4", "b": [778,1300,1010,1418], "r": [100,108], "node": "G100"},
+    {"f": 1, "n": "Classrooms 1 & 2", "d": "Education studios", "c": "#d8d8d8", "b": [880,988,1008,1105], "node": "CAFE1"},
+    {"f": 1, "n": "Café", "d": "Main floor dining", "c": "#f0d9b5", "b": [880,1105,1008,1190], "node": "CAFE1"},
+    {"f": 1, "n": "Restrooms, Stairs & Elevator", "d": "South wing core", "c": "#d8d8d8", "b": [880,1190,1008,1300], "node": "WC1"},
+    {"f": 1, "n": "Stir Restaurant", "d": "Full-service restaurant", "c": "#f0d9b5", "b": [947,1190,1000,1250], "e": 0.5, "node": "CAFE1"},
+    {"f": 1, "n": "West Entrance", "d": "Sculpture Garden · accessible entry", "c": "#ffffff", "b": [598,1418,745,1532], "node": "WEST"},
+    {"f": 0, "n": "North Vaulted Walkway", "d": "Art Kids Studio & passage", "c": "#e9e6df", "b": [307,441,660,505], "node": "KIDS0"},
+    {"f": 0, "n": "South Vaulted Walkway", "d": "Schuylkill River passage", "c": "#e9e6df", "b": [733,441,1022,505], "node": "J0S"},
+    {"f": 0, "n": "The Forum", "d": "Modern & Contemporary atrium", "c": "#f2dc8a", "b": [660,420,733,505], "node": "FORUM"},
+    {"f": 0, "n": "Forum Stairs", "d": "Central stair core to Floor 1", "c": "#e9e6df", "b": [660,505,733,558], "node": "STAIR0"},
+    {"f": 0, "n": "North Entrance", "d": "Kelly Drive · School entrance", "c": "#ffffff", "b": [222,465,307,588], "node": "ENT-N"},
+    {"f": 0, "n": "Learning & Engagement Center", "d": "Education & workshops", "c": "#d8d8d8", "b": [307,505,405,558], "node": "KIDS0"},
+    {"f": 0, "n": "Classrooms & Restrooms", "d": "Classrooms 3–4, Nursing & Restrooms", "c": "#d8d8d8", "b": [316,218,447,441], "node": "WC0"},
+    {"f": 0, "n": "Service Area", "d": "South lower service wing", "c": "#9aa3a8", "b": [1022,465,1088,548], "node": "ELEV0S"}
+  ]
 }
 
