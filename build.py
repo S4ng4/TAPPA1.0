@@ -295,8 +295,36 @@ def build() -> int:
     router_js = compact_js((ROOT / "src/router.js").read_text(encoding="utf-8"))
     app_js = compact_js((ROOT / "src/app.js").read_text(encoding="utf-8"))
 
-    graph_json = json.dumps(graph, ensure_ascii=False, separators=(",", ":"))
-    stops_json = json.dumps(stops, ensure_ascii=False, separators=(",", ":"))
+    via_code = {"stairs": "s", "elevator": "e"}
+    type_code = {"entrance": "n", "poi": "p", "area": "a", "elevator": "v", "hall": "h", "junction": "j", "gallery": "g", "store": "s", "cafe": "c"}
+    packed_graph = [
+        {
+            k: v for k, v in graph.get("meta", {}).items()
+            if k in ("venue", "address", "calibrated")
+        },
+        [
+            [n["id"], n["name"], type_code.get(n["type"], n["type"]), n["floor"], n["x"], n["y"]]
+            + ([n["gallery"]] if "gallery" in n else [])
+            for n in graph["nodes"]
+        ],
+        [
+            [e["a"], e["b"], e["m"]]
+            + (
+                [0 if e.get("step_free") is False else 1, via_code.get(e.get("via"), e.get("via", ""))]
+                if (e.get("step_free") is False or e.get("via"))
+                else []
+            )
+            for e in graph["edges"]
+        ],
+        graph["lines"],
+        graph["destinations"],
+    ]
+    packed_stops = [
+        [s["stop"], s["node"], s["gallery"], s["floor_label"], s["area"], s["title"], s["artist"], s["year"], s["story"]]
+        for s in stops
+    ]
+    graph_json = json.dumps(packed_graph, ensure_ascii=False, separators=(",", ":"))
+    stops_json = json.dumps(packed_stops, ensure_ascii=False, separators=(",", ":"))
 
     html = (
         template

@@ -31,38 +31,38 @@ test('Baseline G100 -> G364 stepFree excludes all stairs edges', () => {
   assert.ok(r.edges.some(e => e.via === 'elevator'));
 });
 
-test('Baseline Highlights Line total distance = 763 m normal, 777 m step-free', () => {
+test('Baseline Highlights Line total distance = 972 m normal, 995 m step-free', () => {
   const stops = graph.lines.highlights.stops;
   const normal = R.lineRoute(graph, stops, {});
   const sf = R.lineRoute(graph, stops, { stepFree: true });
-  assert.strictEqual(normal.distance_m, 763);
-  assert.strictEqual(normal.minutes, 10.5);
-  assert.strictEqual(sf.distance_m, 777);
-  assert.strictEqual(sf.minutes, 11);
+  assert.strictEqual(normal.distance_m, 972);
+  assert.strictEqual(normal.minutes, 13.5);
+  assert.strictEqual(sf.distance_m, 995);
+  assert.strictEqual(sf.minutes, 14);
   assert.strictEqual(sf.edges.some(e => e.via === 'stairs'), false);
 });
 
 /* 2. Single-floor step-free switching (stairs vs elevator) */
-test('1-floor route G104 -> G211 switches stairs (140 m) to elevator (147 m)', () => {
+test('1-floor route G104 -> G211 switches stairs (86 m) to elevator (94 m)', () => {
   const normal = R.findRoute(graph, 'G104', 'G211', {});
   const sf = R.findRoute(graph, 'G104', 'G211', { stepFree: true });
-  assert.strictEqual(normal.distance_m, 140);
+  assert.strictEqual(normal.distance_m, 86);
   assert.strictEqual(normal.edges.some(e => e.via === 'stairs'), true);
-  assert.strictEqual(sf.distance_m, 147);
+  assert.strictEqual(sf.distance_m, 94);
   assert.strictEqual(sf.edges.some(e => e.via === 'stairs'), false);
   assert.strictEqual(sf.edges.some(e => e.via === 'elevator'), true);
 });
 
-test('1-floor route G282 -> G306 switches stairs (168 m) to elevator (175 m)', () => {
+test('1-floor route G282 -> G306 switches stairs (231 m) to elevator (246 m)', () => {
   const normal = R.findRoute(graph, 'G282', 'G306', {});
   const sf = R.findRoute(graph, 'G282', 'G306', { stepFree: true });
-  assert.strictEqual(normal.distance_m, 168);
-  assert.strictEqual(sf.distance_m, 175);
+  assert.strictEqual(normal.distance_m, 231);
+  assert.strictEqual(sf.distance_m, 246);
   assert.strictEqual(sf.edges.some(e => e.via === 'stairs'), false);
 });
 
 /* 3. stepsFor & vertical collapse */
-test('stepsFor collapses ELEV1 -> ELEV2 -> ELEV3 into one 2-floor elevator step', () => {
+test('stepsFor collapses 2-floor elevator traversal into one 2-floor elevator step', () => {
   const r = R.findRoute(graph, 'G100', 'G364', { stepFree: true });
   const steps = R.stepsFor(graph, r);
   const elevSteps = steps.filter(s => s.kind === 'elevator');
@@ -74,6 +74,13 @@ test('stepsFor collapses ELEV1 -> ELEV2 -> ELEV3 into one 2-floor elevator step'
   assert.strictEqual(elevSteps[0].text, 'Take the elevator up 2 floors to Floor 3.');
   assert.strictEqual(steps[0].kind, 'start');
   assert.strictEqual(steps[steps.length - 1].kind, 'arrive');
+});
+
+test('stepsFor formats Floor 0 as Floor G in directions', () => {
+  const r = R.findRoute(graph, 'ENT-N', 'G100', { stepFree: true });
+  const steps = R.stepsFor(graph, r);
+  assert.ok(steps[0].text.includes('(Floor G)'), 'start step prints Floor G');
+  assert.strictEqual(r.edges.some(e => e.via === 'stairs'), false);
 });
 
 test('stepsFor collapses consecutive stairs edges when traversing 2 floors via stairs', () => {
@@ -139,7 +146,7 @@ test('Same-node, unknown-node, and unreachable step-free routes behave cleanly',
   assert.strictEqual(R.findRoute(stairsOnly, 'F1', 'F2', { stepFree: true }), null);
 });
 
-test('All 29x29 pairs in museum_graph.json are connected in both normal and step-free modes', () => {
+test('All 50x50 pairs in museum_graph.json are connected in both normal and step-free modes', () => {
   const ids = graph.nodes.map(n => n.id);
   for (const a of ids) {
     for (const b of ids) {

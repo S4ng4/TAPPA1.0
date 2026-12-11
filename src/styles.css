@@ -137,14 +137,19 @@ h3{font-size:12px;margin:0 0 8px;letter-spacing:.1em;color:var(--m)}
 .p-bar{fill:var(--s)}
 .p-rule{stroke:var(--l);stroke-width:1}
 .p-bg,.stm{fill:var(--i)}
-.p-bt,.p-md,.cl,.pin text,.pg,.y-t{text-anchor:middle}
+.p-bt,.p-md,.cl,.pin text,.pg,.y-t,.wl{text-anchor:middle}
 .p-bt{font-size:9px;letter-spacing:.1em;fill:#fff}
-.p-md{font-size:8px;font-weight:700;letter-spacing:.08em;fill:var(--m)}
+.p-md{font-size:7.6px;font-weight:700;letter-spacing:.07em;fill:var(--m)}
 .p-md.sf{fill:var(--r)}
-.p-cp{font-size:8.5px;font-weight:700;letter-spacing:.08em;fill:var(--m);text-anchor:end}
-.zone{fill:var(--z);stroke:var(--l);stroke-width:1}
-.zonelabel{font-size:7.4px;font-weight:600;fill:var(--m)}
-.zonelabel.nw{font-size:6.7px}
+.p-cp{font-size:7.6px;font-weight:700;letter-spacing:.06em;fill:var(--m);text-anchor:end}
+.w-hl,.w-am,.w-sp,.w-ph,.w-mc,.w-eu,.w-pk,.w-as,.w-np{stroke:var(--i);stroke-width:1.1}
+.w-hl{fill:#fdfdfa}.w-am{fill:#dfebd9}.w-sp{fill:#e4cfe1}.w-ph{fill:#f6dfd3}.w-mc{fill:#faf1cb}
+.w-eu{fill:#d9e3ef}.w-pk{fill:#f4dde4}.w-as{fill:#eaedd0}.w-np{fill:#dcdad3}
+.w-gh,.w-in{fill:none}.w-gh{stroke:#bbb7ad;stroke-width:1;stroke-dasharray:3 2.5}
+.w-in{stroke:#9e9a90;stroke-width:.7;stroke-dasharray:2.5 2}
+.w-st{stroke:var(--m);stroke-width:.8}
+.wl{font-size:6.6px;font-weight:700;fill:#43413c;letter-spacing:.02em}
+.wl-b{font-size:7.2px;font-weight:800;fill:var(--i);letter-spacing:.08em;text-anchor:middle}
 .routeline{fill:none;stroke:var(--r);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
 .rl-a{stroke-dasharray:1;animation:dr .52s cubic-bezier(.25,.8,.25,1) both}
 @keyframes dr{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
@@ -153,25 +158,27 @@ h3{font-size:12px;margin:0 0 8px;letter-spacing:.1em;color:var(--m)}
 .rl-hl{stroke-width:4.5}
 .stm.dim{opacity:.36}
 .elm,.pf,.pin .face,.t-o{fill:#fff}
-.elm{stroke:var(--i);stroke-width:1.4}
+.elm{stroke:var(--i);stroke-width:1.3}
 .elm.act,.pin.cur .face{fill:var(--r);stroke:var(--r)}
-.cl{font-size:7.2px;letter-spacing:.06em;fill:#fff}
+.cl{font-size:6.4px;letter-spacing:.04em;fill:#fff}
 .cl.dk,.pg,.pin text{fill:var(--i)}
 .pin,.poi-pin{cursor:pointer}
 .pin:focus-visible .face,.poi-pin:focus-visible .pf{stroke:var(--i);stroke-width:3.5}
 .pin .face{stroke:var(--i);stroke-width:2}
-.pin text{font-size:10.5px}
+.pin text{font-size:10px}
 .pin.vis .face{stroke:var(--r);stroke-width:2.2}
 .pin.cur text,.poi-pin.sel .pg,.y-t{fill:#fff}
 .pin.target .face{stroke:var(--r);stroke-width:3.5}
 .pf{stroke:var(--m);stroke-width:1.4}
 .poi-pin.sel .pf{fill:var(--i);stroke:var(--i)}
-.pg{font-size:7px}
+.pg{font-size:6.8px}
 .y-bg,.t-i,.pulse{fill:var(--r)}
-.y-t{font-size:7px;letter-spacing:.08em}
+.y-t{font-size:6.8px;letter-spacing:.08em}
 .t-o{stroke:var(--r);stroke-width:2.6}
 .pulse{opacity:.35;animation:pl 1.8s ease-out infinite}
 @keyframes pl{0%{r:10;opacity:.42}100%{r:23;opacity:0}}
+.wleg{display:flex;flex-wrap:wrap;gap:6px 10px;margin-top:8px;font-size:11px;color:var(--m)}
+.wsw{display:inline-block;width:10px;height:10px;border-radius:2px;border:1px solid rgba(17,17,16,.28);vertical-align:-1.5px;margin-right:4px}
 
 .xfer{margin:10px 0;padding:9px 14px;border:1.5px solid var(--r);font-size:13px}
 .fbl{margin-bottom:12px}

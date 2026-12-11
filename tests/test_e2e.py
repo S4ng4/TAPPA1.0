@@ -145,7 +145,7 @@ def run_tests():
                 pg.on("console", lambda msg: errors.append(f"console.{msg.type}: {msg.text}") if msg.type == "error" and "ERR_FAILED" not in msg.text else None)
                 return ctx, pg
 
-            # 1. All 6 views + invalid hashes at 390x844 (touch target + invariants + zero overflow)
+            # 1. All views (incl. #mapG) + invalid hashes at 390x844
             def t_all_views():
                 ctx, pg = new_page(390, 844)
                 for h, lbl in [
@@ -153,6 +153,7 @@ def run_tests():
                     ("#s1", "Stop 1"),
                     ("#s5", "Stop 5"),
                     ("#s10", "Stop 10"),
+                    ("#mapG", "Map G"),
                     ("#map1", "Map 1"),
                     ("#map2", "Map 2"),
                     ("#map3", "Map 3"),
@@ -169,13 +170,13 @@ def run_tests():
                     check_page_invariants(pg, lbl, check_touch=True)
                 ctx.close()
 
-            test("All 6 views + #pos:WEST + invalid hashes pass single-H1, unique IDs, >=48px touch, 0 overflow (390x844)", t_all_views)
+            test("All views (incl. #mapG) + #pos:WEST + invalid hashes pass single-H1, unique IDs, >=48px touch, 0 overflow (390x844)", t_all_views)
 
             # 2. Responsive zero horizontal scroll at 360x740 & 1280x800 + desktop split view
             def t_responsive():
                 for w, h in [(360, 740), (1280, 800)]:
                     ctx, pg = new_page(w, h)
-                    for hsh in ["", "#s3", "#map2", "#nav:G211", "#tags", "#done"]:
+                    for hsh in ["", "#s3", "#mapG", "#map2", "#nav:G211", "#tags", "#done"]:
                         pg.goto(base_url + hsh, wait_until="domcontentloaded")
                         pg.wait_for_timeout(40)
                         check_page_invariants(pg, f"{w}x{h} {hsh or 'Home'}", check_touch=False)
@@ -188,7 +189,7 @@ def run_tests():
 
             test("Zero horizontal scroll at 360x740 and 1280x800 + >=900px Navigator split-view grid", t_responsive)
 
-            # 3. Cold-start #s4 sets position = G261 and routes #nav:G273 (50 m)
+            # 3. Cold-start #s4 sets position = G261 and routes #nav:G273 (46 m)
             def t_cold_start():
                 ctx, pg = new_page(390, 844)
                 pg.goto(base_url + "#s4", wait_until="domcontentloaded")
@@ -198,10 +199,10 @@ def run_tests():
                 assert_true("#nav:G273" in pg.url, "Navigated to #nav:G273")
                 body_txt = pg.locator("#app").text_content()
                 assert_true("from Gallery 261" in body_txt, "Route origin is Gallery 261")
-                assert_true("50 m" in body_txt, "Route distance G261->G273 is 50 m")
+                assert_true("46 m" in body_txt, "Route distance G261->G273 is 46 m")
                 ctx.close()
 
-            test("Cold-start #s4 updates position to G261 and routes #nav:G273 from G261 (50 m)", t_cold_start)
+            test("Cold-start #s4 updates position to G261 and routes #nav:G273 from G261 (46 m)", t_cold_start)
 
             # 4. Browser Back/Forward syncs position
             def t_history_sync():
@@ -221,30 +222,29 @@ def run_tests():
 
             test("Browser Back/Forward synchronizes visitor position cleanly", t_history_sync)
 
-            # 5. SVG zone label fit on all 3 floors + non-stop YOU/TARGET pins + ELEV/STAIRS cores
+            # 5. Official PMA 4-floor SVG maps + STAIRS/ELEV cores + non-stop YOU/TARGET + POI bar
             def t_svg_maps():
                 ctx, pg = new_page(390, 844)
-                for f in [1, 2, 3]:
+                for f in ["G", "1", "2", "3"]:
                     pg.goto(f"{base_url}#map{f}", wait_until="domcontentloaded")
                     pg.wait_for_timeout(50)
-                    check_svg_zone_text_fit(pg, f"Map Floor {f}")
-                    assert_eq(pg.locator('svg.floorplan [data-core="stairs"]').count(), 1, f"F{f} STAIRS marker")
-                    assert_eq(pg.locator('svg.floorplan [data-core="elevator"]').count(), 1, f"F{f} ELEV marker")
-                # Default position ENT-E renders YOU marker on Floor 1
-                pg.goto(base_url + "#map1", wait_until="domcontentloaded")
-                assert_eq(pg.locator("svg.floorplan .is-you").count(), 1, "Non-stop ENT-E YOU marker on Floor 1")
-                # Tapping non-stop POI CAFE1 reveals inline action bar
-                pg.locator("#pin-map-f1-CAFE1").click()
-                assert_true(pg.locator("#map-poi-bar").is_visible(), "POI action bar visible on CAFE1 tap")
+                    assert_true(pg.locator('svg.floorplan [data-core="stairs"]').count() >= 1, f"F{f} STAIRS marker")
+                    assert_true(pg.locator('svg.floorplan [data-core="elevator"]').count() >= 1, f"F{f} ELEV marker")
+                # Default position ENT-E (Parkway) renders YOU marker on Floor 2
+                pg.goto(base_url + "#map2", wait_until="domcontentloaded")
+                assert_eq(pg.locator("svg.floorplan .is-you").count(), 1, "Non-stop ENT-E YOU marker on Floor 2")
+                # Tapping non-stop POI CAFE2 reveals inline action bar
+                pg.locator("#pin-map-f2-CAFE2").click()
+                assert_true(pg.locator("#map-poi-bar").is_visible(), "POI action bar visible on CAFE2 tap")
                 pg.locator("#btn-poi-nav").click()
                 pg.wait_for_timeout(50)
                 assert_eq(pg.locator("svg.floorplan .is-you").count(), 1, "Nav ENT-E YOU pin")
-                assert_eq(pg.locator("svg.floorplan .is-target").count(), 1, "Nav CAFE1 TARGET pin")
+                assert_eq(pg.locator("svg.floorplan .is-target").count(), 1, "Nav CAFE2 TARGET pin")
                 ctx.close()
 
-            test("Zero SVG zone label overflow on all 3 floors + STAIRS/ELEV + non-stop YOU/TARGET + POI bar", t_svg_maps)
+            test("All 4 official PMA floor maps (G,1,2,3) render STAIRS/ELEV + non-stop YOU/TARGET + POI bar", t_svg_maps)
 
-            # 6. 1F->3F route (G100->G364) omits blank Floor 2 map & shows collapsed elevator step
+            # 6. 1F->3F route (G100->G364) omits blank Floor 2 map & shows collapsed 2-floor vertical step
             def t_multifloor_collapse():
                 ctx, pg = new_page(390, 844)
                 pg.goto(base_url + "#s1", wait_until="domcontentloaded")
@@ -255,34 +255,34 @@ def run_tests():
                 labels = [svgs.nth(i).get_attribute("aria-label") for i in range(2)]
                 assert_eq(labels, ["Floor 1 schematic map", "Floor 3 schematic map"], "Rendered floor plates")
                 assert_true(pg.locator("#nav-transfer-1").is_visible(), "Inline transfer connector shown")
-                assert_true("Take the elevator up 2 floors to Floor 3." in pg.locator("#app").text_content(), "Collapsed 2-floor elevator step")
+                assert_true("2 floors to Floor 3" in pg.locator("#app").text_content(), "Collapsed 2-floor vertical step")
                 # Tap a corridor step to highlight leg on SVG map
                 pg.locator("#nav-step-1").click()
                 assert_true(pg.locator("svg.floorplan polyline.rl-hl").count() >= 1, "Walk-mode step tap highlights edge segment")
                 ctx.close()
 
-            test("1F->3F route omits blank Floor 2 map, shows transfer connector, collapsed elevator step, and highlights leg", t_multifloor_collapse)
+            test("1F->3F route omits blank Floor 2 map, shows transfer connector, collapsed step, and highlights leg", t_multifloor_collapse)
 
-            # 7. Step-free switch toggles G104->G211 (140 m -> 147 m) and persists across reload
+            # 7. Step-free switch toggles G104->G211 (86 m -> 94 m) and persists across reload
             def t_step_free_persist():
                 ctx, pg = new_page(390, 844)
                 pg.goto(base_url + "#s2", wait_until="domcontentloaded")
                 pg.goto(base_url + "#nav:G211", wait_until="domcontentloaded")
-                assert_true("140 m" in pg.locator("#app").text_content(), "Default G104->G211 is 140 m")
+                assert_true("86 m" in pg.locator("#app").text_content(), "Default G104->G211 is 86 m")
                 pg.locator("#switch-stepfree-nav").click()
                 pg.wait_for_timeout(50)
-                assert_true("147 m" in pg.locator("#app").text_content(), "Step-free G104->G211 is 147 m")
+                assert_true("94 m" in pg.locator("#app").text_content(), "Step-free G104->G211 is 94 m")
                 assert_eq(pg.locator("#switch-stepfree-nav").get_attribute("aria-checked"), "true", "Switch checked")
                 # Reload and verify persistence
                 pg.reload(wait_until="domcontentloaded")
                 pg.wait_for_timeout(50)
                 assert_eq(pg.locator("#switch-stepfree-nav").get_attribute("aria-checked"), "true", "Step-free persists across reload")
-                # Map shows 777 m
+                # Map shows 995 m
                 pg.goto(base_url + "#map1", wait_until="domcontentloaded")
-                assert_true("777 m" in pg.locator("#app").text_content(), "Map total shows 777 m in step-free")
+                assert_true("995 m" in pg.locator("#app").text_content(), "Map total shows 995 m in step-free")
                 ctx.close()
 
-            test("Step-free switch toggles G104->G211 (140 m -> 147 m) and persists across reload", t_step_free_persist)
+            test("Step-free switch toggles G104->G211 (86 m -> 94 m) and persists across reload", t_step_free_persist)
 
             # 8. Stop 10 finale + Floor 3 map + Finish flow -> #done
             def t_stop10_finale():
@@ -290,7 +290,7 @@ def run_tests():
                 pg.goto(base_url + "#s10", wait_until="domcontentloaded")
                 assert_eq(pg.locator("svg.floorplan").count(), 1, "Stop 10 shows Floor 3 map")
                 assert_true("Final stop on Line 1" in pg.locator("#app").text_content(), "Stop 10 non-empty summary")
-                assert_true(pg.locator("#stop10-dest-ENT-E, #stop10-dest-WEST").count() >= 1, "Stop 10 computed exit chip")
+                assert_true(pg.locator("#stop10-dest-ENT-E, #stop10-dest-WEST, #stop10-dest-ENT-N").count() >= 1, "Stop 10 computed exit chip")
                 pg.locator("#btn-stop-finish").click()
                 pg.wait_for_timeout(50)
                 assert_true("#done" in pg.url, "Finish navigates to #done")
@@ -305,11 +305,11 @@ def run_tests():
                 pg.goto(base_url, wait_until="domcontentloaded")
                 pg.locator("#btn-wayfinder").click()
                 assert_true(pg.locator("#wayfinder-sheet").is_visible(), "Wayfinder sheet opens")
-                assert_true(pg.locator("#sheet-near-WC1").is_visible(), "Nearest amenities listed")
+                assert_true(pg.locator("#sheet-near-CAFE2, #sheet-near-DORR2").count() >= 1, "Nearest amenities listed")
                 pg.locator("#sheet-loc-WEST").click()
                 pg.wait_for_timeout(50)
-                assert_eq(pg.locator("#header-pos-name").text_content(), "West Entrance", "Re-localized to West Entrance")
-                assert_true("from West Entrance" in pg.locator("#app").text_content(), "Home Go Anywhere updated to West Entrance")
+                assert_eq(pg.locator("#header-pos-name").text_content(), "West Entrance (Sculpture Garden)", "Re-localized to West Entrance")
+                assert_true("from West Entrance (Sculpture Garden)" in pg.locator("#app").text_content(), "Home Go Anywhere updated to West Entrance")
                 ctx.close()
 
             test("Wayfinder Sheet lists live nearest amenities and re-localizes to WEST", t_wayfinder_sheet)
@@ -322,7 +322,7 @@ def run_tests():
                 assert_eq(pg.locator(".qroff").count(), 10, "Offline fallback cards rendered for all 10 stops")
                 pg.locator("#btn-tags-venue").click()
                 pg.wait_for_timeout(50)
-                assert_eq(pg.locator(".qroff").count(), 10, "Venue tags segmented filter works offline")
+                assert_eq(pg.locator(".qroff").count(), 13, "Venue tags segmented filter works offline for all 13 destinations")
                 assert_true("#pos:CAFE1" in pg.locator("#app").text_content(), "Venue tag encodes #pos:CAFE1")
                 ctx.close()
 
@@ -378,24 +378,24 @@ def run_tests():
                 pg.locator("#sheet-loc-WEST").click()
                 pg.wait_for_timeout(60)
                 assert_true("#pos:WEST" in pg.url, "Re-localizing to non-stop WEST from #s1 transitions to #pos:WEST")
-                assert_eq(pg.locator("#header-pos-name").text_content(), "West Entrance", "Header updated to West Entrance")
+                assert_eq(pg.locator("#header-pos-name").text_content(), "West Entrance (Sculpture Garden)", "Header updated to West Entrance")
                 ctx.close()
 
             test("Skip link preserves active view and Wayfinder Sheet re-localizes cleanly from #s1 to #pos:WEST", t_skip_and_reloc)
 
-            # 14. Prototype-key hash safety + zero SVG marker-vs-zonelabel overlap across all 3 floors
+            # 14. Prototype-key hash safety + zero SVG marker-vs-label overlap across all 4 floors (G,1,2,3)
             def t_proto_and_svg_overlap():
                 ctx, pg = new_page(390, 844)
                 for hsh in ["#nav:toString", "#pos:constructor", "#nav:__proto__"]:
                     pg.goto(base_url + hsh, wait_until="domcontentloaded")
                     pg.wait_for_timeout(40)
                     assert_eq(pg.locator("h1:visible").count(), 1, f"{hsh} safely falls back to valid view")
-                for f in [1, 2, 3]:
+                for f in ["G", "1", "2", "3"]:
                     pg.goto(f"{base_url}#map{f}", wait_until="domcontentloaded")
                     pg.wait_for_timeout(50)
                     overlaps = pg.evaluate("""() => {
                       const svg = document.querySelector('svg.floorplan');
-                      const labels = [...svg.querySelectorAll('text.zonelabel')].map(el => ({ t: el.textContent, b: el.getBBox() }));
+                      const labels = [...svg.querySelectorAll('text.wl, text.wl-b')].map(el => ({ t: el.textContent, b: el.getBBox() }));
                       const markers = [...svg.querySelectorAll('g.pin circle.face, g.poi-pin rect.pf, g[data-core] rect')].map(el => ({
                         id: el.closest('g')?.id || el.closest('g')?.getAttribute('data-core') || 'm',
                         b: el.getBBox()
@@ -405,10 +405,10 @@ def run_tests():
                       for (const m of markers) for (const l of labels) if (hit(m.b, l.b)) out.push({ marker: m.id, label: l.t });
                       return out;
                     }""")
-                    assert_eq(overlaps, [], f"Floor {f} marker-vs-zonelabel overlaps")
+                    assert_eq(overlaps, [], f"Floor {f} marker-vs-label overlaps")
                 ctx.close()
 
-            test("Prototype-key hashes fall back safely and all 3 floors have zero SVG marker-vs-zonelabel overlap", t_proto_and_svg_overlap)
+            test("Prototype-key hashes fall back safely and all 4 floors (G,1,2,3) have zero SVG marker-vs-label overlap", t_proto_and_svg_overlap)
 
             browser.close()
     finally:

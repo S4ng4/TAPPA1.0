@@ -59,11 +59,13 @@
     floorsPassed, distance_m: Math.round(dm), edgeIndices, text
   });
 
+  const fN = f => f === 0 ? 'G' : f;
+
   function stepsFor(gr, rt) {
     if (!rt?.path?.length) return [];
     const { nodes } = buildIndex(gr), path = rt.path, edges = rt.edges || [], out = [], f0 = nodes[path[0]];
     if (!f0) return [];
-    out.push(mk('start', null, f0, f0, 0, 0, [], `Start at ${f0.name} (Floor ${f0.floor}).`));
+    out.push(mk('start', null, f0, f0, 0, 0, [], `Start at ${f0.name} (Floor ${fN(f0.floor)}).`));
     let pd = null;
     for (let i = 0; i < edges.length; i++) {
       const a = nodes[path[i]], b = nodes[path[i + 1]], e = edges[i];
@@ -79,14 +81,14 @@
         const fp = Math.abs(end.floor - a.floor), dir = fp ? (end.floor > a.floor ? ' up' : ' down') : '';
         const span = fp > 1 ? ` ${fp} floors` : '';
         const txt = md === 'stairs'
-          ? `Take the stairs${dir}${span} to Floor ${end.floor} — ${end.name}.`
-          : `Take the elevator${dir}${span} to Floor ${end.floor}.`;
+          ? `Take the stairs${dir}${span} to Floor ${fN(end.floor)} — ${end.name}.`
+          : `Take the elevator${dir}${span} to Floor ${fN(end.floor)}.`;
         out.push(mk(md, null, a, end, fp, tm, idxs, txt));
         pd = null;
         continue;
       }
       if (a.floor !== b.floor) {
-        out.push(mk('corridor', null, a, b, Math.abs(b.floor - a.floor), e.m, [i], `Go to Floor ${b.floor} — ${b.name}.`));
+        out.push(mk('corridor', null, a, b, Math.abs(b.floor - a.floor), e.m, [i], `Go to Floor ${fN(b.floor)} — ${b.name}.`));
         pd = null;
         continue;
       }

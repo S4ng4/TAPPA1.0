@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="TAPPA — Tap-based indoor museum wayfinder for the Philadelphia Museum of Art. Line 1 Highlights, live computed floorplan routes, step-free elevator navigation, and printable NFC/QR test tags.">
+<meta name="description" content="TAPPA — Tap-based indoor museum wayfinder for the Philadelphia Museum of Art with official floor plans, step-free routing, and printable QR/NFC tags.">
 <meta name="theme-color" content="#fdfdfa">
 <meta property="og:title" content="TAPPA — Philadelphia Museum of Art · Highlights Line">
-<meta property="og:description" content="Tap-based indoor wayfinding over a live building graph. No app, no GPS, no accounts.">
+<meta property="og:description" content="Tap-based indoor wayfinding over the official PMA building map. No app, no GPS, no accounts.">
 <meta property="og:type" content="website">
 <title>TAPPA — Philadelphia Museum of Art · Highlights Line</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='7' fill='%23c8102e'/></svg>">
@@ -19,7 +19,7 @@
     <a href="#" class="brand" id="brand-home" aria-label="TAPPA home — The Highlights Line"><span class="dot" aria-hidden="true"></span>TAPPA</a>
     <button type="button" class="pb pos-pill" id="btn-wayfinder" aria-haspopup="dialog" aria-controls="wayfinder-sheet" aria-expanded="false">
       <span class="pos-dot" aria-hidden="true"></span>
-      <span class="pos-copy"><span class="pos-name" id="header-pos-name">East Entrance</span><span class="pos-meta tn" id="header-pos-meta">F1</span></span>
+      <span class="pos-copy"><span class="pos-name" id="header-pos-name">East Entrance</span><span class="pos-meta tn" id="header-pos-meta">F2</span></span>
       <svg class="pos-chev" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
   </div>
@@ -38,6 +38,6 @@
 </section>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script>__ROUTER_JS__</script>
-<script>const GRAPH=__GRAPH_JSON__,STOPS=__STOPS_JSON__;__APP_JS__</script>
+<script>const _G=__GRAPH_JSON__,_V={s:'stairs',e:'elevator'},_T={n:'entrance',p:'poi',a:'area',v:'elevator',h:'hall',j:'junction',g:'gallery',s:'store',c:'cafe'},GRAPH={meta:_G[0],nodes:_G[1].map(n=>{const o={id:n[0],name:n[1],type:_T[n[2]]||n[2],floor:n[3],x:n[4],y:n[5]};if(n[6])o.gallery=n[6];return o}),edges:_G[2].map(e=>{const o={a:e[0],b:e[1],m:e[2],step_free:e[3]!==0};if(e[4])o.via=_V[e[4]]||e[4];return o}),lines:_G[3],destinations:_G[4]},STOPS=__STOPS_JSON__.map(s=>({stop:s[0],node:s[1],gallery:s[2],floor_label:s[3],area:s[4],title:s[5],artist:s[6],year:s[7],story:s[8]}));__APP_JS__</script>
 </body>
 </html>
