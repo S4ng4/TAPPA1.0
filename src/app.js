@@ -4,7 +4,7 @@
   const $ = id => D.getElementById(id), M = o => Object.assign(Object.create(null), o || {}), on = (el, ev, fn) => el.addEventListener(ev, fn);
   const app = $('app'), cW = $('canvas-wrap'), m2 = $('map2d-wrap'), fT = $('floor-tabs'), sIn = $('search-input'), sRs = $('search-results'), live = $('live-status');
   const wf = $('btn-wayfinder'), pNm = $('header-pos-name'), pMt = $('header-pos-meta'), rSf = $('btn-stepfree'), rVm = $('btn-viewmode');
-  const bd = $('wayfinder-backdrop'), sh = $('wayfinder-sheet'), sBd = $('sheet-body'), cBt = $('btn-sheet-close'), bg = [D.querySelector('header'), $('stage'), $('hud-rail'), app];
+  const sh = $('wayfinder-sheet'), sBd = $('sheet-body');
 
   const ND = M(), SI = M();
   G.nodes.forEach(n => { ND[n.id] = n; });
@@ -18,7 +18,7 @@
   const svV = () => sLS('tappa_visited', JSON.stringify([...vis].sort((a, b) => a - b)));
 
   let pos = ND['ENT-E'] ? 'ENT-E' : G.nodes[0].id, sf = gLS('tappa_stepFree') === '1', vis = ldV();
-  let fSel = 'all', gap = 10, m2d = false, h3d = false, exp = false, selZ = null, selN = null, selG = null, tTab = 'stops', sOp = false, lTr = null, lH = null;
+  let fSel = 'all', gap = 10, m2d = false, h3d = false, exp = false, selZ = null, selN = null, selG = null, tTab = 'stops', lH = null;
   let navS = { k: '', act: null, chk: new Set() }, cRt = null, cTgt = null, cHl = null, cMs = [];
 
   const E = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -68,7 +68,7 @@
     T = W.THREE; if (!T?.OrbitControls || !T.WebGLRenderer) return false;
     try {
       const sc = new T.Scene(), cam = new T.PerspectiveCamera(42, 1, .5, 900), ren = new T.WebGLRenderer({ antialias: true, alpha: true });
-      ren.setPixelRatio(Math.min(W.devicePixelRatio || 1, 2)); cW.innerHTML = ''; cW.appendChild(ren.domElement);
+      ren.setPixelRatio(Math.min(W.devicePixelRatio || 1, 2)); cW.replaceChildren(ren.domElement);
       const ctl = new T.OrbitControls(cam, ren.domElement);
       ctl.enableDamping = true; ctl.dampingFactor = .08; ctl.maxPolarAngle = 1.52; ctl.minDistance = 24; ctl.maxDistance = 320;
       on(ctl, 'start', () => { S3.fly = null; });
@@ -170,7 +170,7 @@
   function r2D() {
     m2.hidden = !m2d; cW.hidden = m2d; D.body.classList.toggle('m2d', m2d); if (!m2d) return;
     const p = (cRt || lr(SN))?.path, pf = ND[pos].floor;
-    m2.innerHTML = fSel === 'all' ? DV('fm-grid', [...FL].reverse().map(f => DV(`fm-card${f === pf ? ' here' : ''}`, DV('fm-hd', DV('k', `F${fL(f)}${f === pf ? ' · HERE' : ''}`) + B('pb b-s', 'b2f-' + fL(f), 'fl', `F${fL(f)} →`, ` data-f="${f}"`)) + svgMap(f, p, 'a' + fL(f)))).join('')) : DV('fm-card' + (fSel === pf ? ' here' : ''), svgMap(fSel, p, 's' + fL(fSel)));
+    m2.innerHTML = fSel === 'all' ? DV('fm-grid', FL.toReversed().map(f => DV(`fm-card${f === pf ? ' here' : ''}`, DV('fm-hd', DV('k', `F${fL(f)}${f === pf ? ' · HERE' : ''}`) + B('pb b-s', 'b2f-' + fL(f), 'fl', `F${fL(f)} →`, ` data-f="${f}"`)) + svgMap(f, p, 'a' + fL(f)))).join('')) : DV('fm-card' + (fSel === pf ? ' here' : ''), svgMap(fSel, p, 's' + fL(fSel)));
   }
 
   /* HUD & Actions */
@@ -186,7 +186,7 @@
   const go = h => { const t = nH(h); if (nH(L.hash) === t) return render({ top: true }); if (!t && history.pushState) { try { history.pushState(null, '', L.pathname + L.search); return render({ top: true }); } catch (_) {} } L.hash = t; };
   const tapS = n => { if (n >= 1 && n <= tot) { pos = SN[n - 1]; mkV(n); clrS(); go('#s' + n); } };
   const setP = (id, rr) => { if (!ND[id]) return; pos = id; if (SI[id] !== undefined) mkV(SI[id] + 1); clrS(); uHUD(); say(`Position: ${ND[id].name}`); if (rr) render({ top: false }); };
-  const setSF = v => { sf = !!v; sLS('tappa_stepFree', sf ? '1' : '0'); uHUD(); say('Step-free ' + (sf ? 'on' : 'off')); if (sOp) { const sid = D.activeElement?.id; rSheet(); if (sid) $(sid)?.focus({ preventScroll: true }); } render({ top: false }); };
+  const setSF = v => { sf = !!v; sLS('tappa_stepFree', sf ? '1' : '0'); uHUD(); say('Step-free ' + (sf ? 'on' : 'off')); if (sh.open) { const sid = D.activeElement?.id; rSheet(); if (sid) $(sid)?.focus({ preventScroll: true }); } render({ top: false }); };
   function selZone(idx, gal) { const z = Z3[idx]; if (!z) return; selZ = idx; selN = z.node; selG = gal || null; fSel = z.f; cRt = cHl = null; cTgt = z.node; upd(); rDock(); const m = S3.zm[idx]; if (m && S3.ok) { const v = v3(0, 0, 0); m.getWorldPosition(v); flyTo(v.x, v.y + 1.5, v.z, .68); } }
   function selNode(id) { if (!ND[id]) return; selN = id; selZ = Z3.findIndex(z => z.node === id && z.f === ND[id].floor); if (selZ < 0) selZ = null; selG = cRt = cHl = null; cTgt = id; fSel = ND[id].floor; upd(); rDock(); flyNd(id, .64); }
 
@@ -292,7 +292,7 @@
   }
   const runM = m => { sRs.hidden = true; sIn.blur(); if (!m) return; if (m.a === 's') tapS(m.v); else { if (nH(L.hash)) go(''); m.a === 'n' ? selNode(m.v) : selZone(m.v, m.g); } };
   on(sIn, 'input', () => { cMs = findM(sIn.value); sRs.hidden = !cMs.length; if (cMs.length) sRs.innerHTML = cMs.map((m, i) => B('sri', 'sres-' + i, 'sr', `<span>${E(m.t)}</span>${SP('sri-m tn', E(m.m))}`, ' role="option"' + DS(i))).join(''); });
-  on(sIn, 'keydown', e => { if (e.key === 'Enter') { e.preventDefault(); cMs = findM(sIn.value); cMs.length ? runM(cMs[0]) : say('No match'); } else if (e.key === 'Escape') sRs.hidden = true; });
+  on(sIn, 'keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (e.isComposing || e.keyCode === 229) return; cMs = findM(sIn.value); cMs.length ? runM(cMs[0]) : say('No match'); } else if (e.key === 'Escape') sRs.hidden = true; });
 
   function rSheet() {
     const cn = ND[pos];
@@ -304,8 +304,15 @@
         return DV('sfg', DV('km', 'Floor ' + fL(f)) + DV('sg', sN.map(id => B(`pb slb${id === pos ? ' cur' : ''}`, 'sheet-loc-' + E(id), 'ps', `Stop ${SI[id] + 1} · G.${E(S[SI[id]].gallery)}`, DN(id))).concat(dN.map(id => B(`pb slb${id === pos ? ' cur' : ''}`, 'sheet-loc-' + E(id), 'ps', E(ND[id].name), DN(id)))).join('')));
       }).join(''));
   }
-  const oSh = tr => { lTr = tr || D.activeElement; sOp = true; rSheet(); bg.forEach(x => { if (x) x.inert = true; }); bd.hidden = sh.hidden = false; wf.setAttribute('aria-expanded', 'true'); cBt.focus(); };
-  const cSh = nf => { if (!sOp) return; sOp = false; bg.forEach(x => { if (x) x.inert = false; }); bd.hidden = sh.hidden = true; wf.setAttribute('aria-expanded', 'false'); if (!nf && lTr?.focus) lTr.focus(); };
+  const oSh = () => { if (sh.open) return; rSheet(); sh.showModal(); wf.setAttribute('aria-expanded', 'true'); };
+  const cSh = () => { if (sh.open) sh.close(); };
+  on(sh, 'close', () => wf.setAttribute('aria-expanded', 'false'));
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    const out = e => { const r = sh.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
+    let po = false;
+    on(sh, 'pointerdown', e => { po = out(e); });
+    on(sh, 'pointerup', e => { if (po && out(e)) sh.close(); });
+  }
   const cTxt = u => navigator.clipboard?.writeText ? navigator.clipboard.writeText(u).then(() => true, () => false) : Promise.resolve(false);
 
   /* Router & Events */
@@ -340,9 +347,9 @@
     np: el => { if (ND[el.dataset.n]) go('#nav:' + el.dataset.n); }, p: el => setP(el.dataset.n, true),
     ar: el => { const id = el.dataset.n; if (ND[id]) { pos = id; if (SI[id] !== undefined) mkV(SI[id] + 1); uHUD(); say('Arrived: ' + ND[id].name); } go(''); },
     ns: el => { const i = +el.dataset.s; if (navS.act === i) navS.chk.has(i) ? navS.chk.delete(i) : navS.chk.add(i); else navS.act = i; render({ top: false }); },
-    sh: el => oSh(el),
-    ps: el => { const id = el.dataset.n; if (!ND[id]) return cSh(); if (SI[id] !== undefined) { cSh(true); return go('#s' + (SI[id] + 1)); } const h = nH(L.hash); if (h.startsWith('#s') || h.startsWith('#pos:')) { cSh(true); return go('#pos:' + id); } cSh(); setP(id, true); flyNd(id, .68); },
-    sn: el => { cSh(true); if (ND[el.dataset.n]) go('#nav:' + el.dataset.n); },
+    sh: () => oSh(),
+    ps: el => { const id = el.dataset.n; if (!ND[id]) return cSh(); if (SI[id] !== undefined) { cSh(); return go('#s' + (SI[id] + 1)); } const h = nH(L.hash); if (h.startsWith('#s') || h.startsWith('#pos:')) { cSh(); return go('#pos:' + id); } cSh(); setP(id, true); flyNd(id, .68); },
+    sn: el => { cSh(); if (ND[el.dataset.n]) go('#nav:' + el.dataset.n); },
     tf: el => { tTab = el.dataset.f || 'stops'; render({ top: false }); }, sm: el => go(el.dataset.h),
     cu: el => { cTxt(el.dataset.u).then(ok => { el.textContent = ok ? 'Copied ✓' : 'Failed'; setTimeout(() => { el.textContent = 'Copy URL'; }, 1400); }); },
     pr: () => W.print(), rv: () => { vis = new Set(); svV(); say('Cleared'); render({ top: false }); }
@@ -351,20 +358,18 @@
   const run = t => { const el = t.closest('[data-a]'); if (el && ACT[el.dataset.a]) ACT[el.dataset.a](el); };
   on(D, 'click', e => {
     if (e.target.closest('#skip-to-main')) { e.preventDefault(); cSh(); return app.focus(); }
-    if (e.target.closest('#brand-home')) { e.preventDefault(); cSh(true); clrS(); return go(''); }
-    if (e.target.closest('#btn-wayfinder')) return sOp ? cSh() : oSh(wf);
-    if (e.target.closest('#btn-sheet-close') || e.target === bd) return cSh();
+    if (e.target.closest('#brand-home')) { e.preventDefault(); cSh(); clrS(); return go(''); }
+    if (e.target.closest('#btn-wayfinder')) return sh.open ? cSh() : oSh();
+    if (e.target.closest('#btn-sheet-close')) return cSh();
     if (!e.target.closest('.sbox')) sRs.hidden = true;
     run(e.target);
   });
   on(D, 'input', e => { if (e.target?.id === 'slider-gap') { gap = +e.target.value; const gv = $('gap-val'); if (gv) gv.textContent = gap; sync3D(); } });
   on(D, 'keydown', e => {
-    if (e.key === 'Escape' && sOp) { e.preventDefault(); return cSh(); }
-    if (e.key === 'Tab' && sOp) { const fs = [...sh.querySelectorAll('button,[href],[tabindex]:not([tabindex="-1"])')].filter(x => x.offsetParent !== null); if (fs.length) { const a = fs[0], z = fs[fs.length - 1]; if (e.shiftKey && (D.activeElement === a || !sh.contains(D.activeElement))) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && (D.activeElement === z || !sh.contains(D.activeElement))) { e.preventDefault(); a.focus(); } } return; }
     if ((e.key === 'Enter' || e.key === ' ') && e.target?.getAttribute?.('role') === 'button') { e.preventDefault(); run(e.target); }
   });
-  on(W, 'hashchange', () => { cSh(true); render({ top: true, ev: true }); });
-  on(W, 'popstate', () => { cSh(true); render({ top: true, ev: true }); });
+  on(W, 'hashchange', () => { cSh(); render({ top: true, ev: true }); });
+  on(W, 'popstate', () => { cSh(); render({ top: true, ev: true }); });
 
   h3d = init3D(); if (!h3d) m2d = true;
   render({ top: false, init: true });

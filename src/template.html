@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="TAPPA — Interactive 3D museum wayfinder for the Philadelphia Museum of Art with live multi-floor routing and NFC/QR tags.">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#eef0ed">
 <title>TAPPA — PMA 3D Wayfinder</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='7' fill='%23c8102e'/></svg>">
@@ -40,18 +41,17 @@
 </aside>
 <main id="app" class="dock" tabindex="-1"></main>
 <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
-<div id="wayfinder-backdrop" class="sbd" hidden></div>
-<section id="wayfinder-sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
+<dialog id="wayfinder-sheet" class="sheet" closedby="any" aria-labelledby="sheet-title">
   <div class="shd fb">
     <div><div class="k">Wayfinder · Tap to locate</div><h2 id="sheet-title">Where are you?</h2></div>
-    <button type="button" class="pb scls" id="btn-sheet-close" aria-label="Close">✕</button>
+    <button type="button" class="pb scls" id="btn-sheet-close" aria-label="Close" autofocus>✕</button>
   </div>
   <div class="sbdy" id="sheet-body"></div>
-</section>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+</dialog>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js" integrity="sha384-wagZhIFgY4hD+7awjQjR4e2E294y6J2HSnd8eTNc15ZubTeQeVRZwhQJ+W6hnBsf" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" integrity="sha384-lQXOAyZwHXE55JFyrOMB7nY2Wv+m5ZWNtJcHrd1rceRQXAYNLak8ukN5TjBTcIwz" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script>__ROUTER_JS__</script>
-<script>const _G=__GRAPH_JSON__,_V={s:'stairs',e:'elevator'},_T={n:'entrance',p:'poi',a:'area',v:'elevator',h:'hall',j:'junction',g:'gallery',s:'store',c:'cafe'},_C=_G[6]||[],GRAPH={meta:_G[0],nodes:_G[1].map(n=>({id:n[0],name:n[1],type:_T[n[2]]||n[2],floor:n[3],x:n[4],y:n[5],...(n[6]?{gallery:n[6]}:{})})),edges:_G[2].map(e=>({a:e[0],b:e[1],m:e[2],step_free:e[3]!==0,...(e[4]?{via:_V[e[4]]||e[4]}:{})})),lines:_G[3],destinations:_G[4],zones3d:(_G[5]||[]).map(z=>({f:z[0],n:z[1],d:z[2],c:_C[z[3]]||z[3],b:z.slice(4,8),node:z[8],...(z[9]?{r:[z[9],z[10]]}:{}),...(z[11]?{e:z[11]}:{})}))},STOPS=__STOPS_JSON__.map(s=>({stop:s[0],node:s[1],gallery:s[2],floor_label:s[3],area:s[4],title:s[5],artist:s[6],year:s[7],story:s[8]}));__APP_JS__</script>
+<script>const _G=__GRAPH_JSON__,_V={s:'stairs',e:'elevator'},_T={n:'entrance',p:'poi',a:'area',v:'elevator',h:'hall',j:'junction',g:'gallery',s:'store',c:'cafe'},_C=_G[6]||[],_N=_G[1].map(n=>n[0]),GRAPH={meta:_G[0],nodes:_G[1].map(n=>({id:n[0],name:n[1],type:_T[n[2]]||n[2],floor:n[3],x:n[4],y:n[5],...(n[6]?{gallery:n[6]}:{})})),edges:_G[2].map(e=>({a:_N[e[0]],b:_N[e[1]],m:e[2],step_free:e[3]!==0,...(e[4]?{via:_V[e[4]]||e[4]}:{})})),lines:_G[3],destinations:_G[4].map(i=>_N[i]),zones3d:(_G[5]||[]).map(z=>({f:z[0],n:z[1],d:z[2],c:_C[z[3]]||z[3],b:z.slice(4,8),node:_N[z[8]],...(z[9]?{r:[z[9],z[10]]}:{}),...(z[11]?{e:z[11]}:{})}))},STOPS=__STOPS_JSON__.map(s=>({stop:s[0],node:s[1],gallery:s[2],floor_label:s[3],area:s[4],title:s[5],artist:s[6],year:s[7],story:s[8]}));__APP_JS__</script>
 </body>
 </html>

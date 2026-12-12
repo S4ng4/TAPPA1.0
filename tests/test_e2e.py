@@ -374,14 +374,27 @@ def run_tests():
 
             test("Stop 10 focuses Floor 3, shows computed onward routes, and Finish -> #done", t_stop10_finale)
 
-            # 11. Wayfinder Sheet lists live nearest amenities and re-localizes to WEST
+            # 11. Wayfinder Sheet uses native <dialog closedby="any">, Esc dismissal, SRI scripts, and re-localizes to WEST
             def t_wayfinder_sheet():
                 ctx, pg = new_page(390, 844)
-                pg.goto(base_url, wait_until="domcontentloaded")
-                pg.wait_for_timeout(80)
+                pg.goto(base_url, wait_until="networkidle")
+                pg.wait_for_timeout(120)
+                sri_ok = pg.evaluate("""() => {
+                  const sc = [...document.querySelectorAll('script[src^="https://cdn.jsdelivr.net/"]')];
+                  return sc.length === 3 && sc.every(s => (s.getAttribute('integrity') || '').startsWith('sha384-') && s.getAttribute('crossorigin') === 'anonymous' && s.getAttribute('referrerpolicy') === 'no-referrer');
+                }""")
+                assert_true(sri_ok, "All 3 CDN scripts declare sha384 SRI, crossorigin=anonymous, referrerpolicy=no-referrer")
                 pg.locator("#btn-wayfinder").click()
-                pg.wait_for_timeout(60)
+                pg.wait_for_timeout(80)
                 assert_true(pg.locator("#wayfinder-sheet").is_visible(), "Wayfinder sheet opens")
+                assert_true(pg.evaluate("document.getElementById('wayfinder-sheet').matches(':modal')"), "Wayfinder sheet opens as native :modal <dialog>")
+                assert_eq(pg.locator("#btn-wayfinder").get_attribute("aria-expanded"), "true", "Trigger aria-expanded=true while open")
+                pg.keyboard.press("Escape")
+                pg.wait_for_timeout(80)
+                assert_true(not pg.evaluate("document.getElementById('wayfinder-sheet').open"), "Native Escape closes modal <dialog>")
+                assert_eq(pg.locator("#btn-wayfinder").get_attribute("aria-expanded"), "false", "Trigger aria-expanded resets to false on close")
+                pg.locator("#btn-wayfinder").click()
+                pg.wait_for_timeout(80)
                 assert_true(pg.locator("#sheet-near-CAFE2, #sheet-near-DORR2").count() >= 1, "Nearest amenities listed")
                 pg.locator("#sheet-loc-WEST").click()
                 pg.wait_for_timeout(80)
@@ -389,7 +402,7 @@ def run_tests():
                 assert_true("West Entrance (Sculpture Garden)" in (pg.locator("#app").text_content() or ""), "Dock reflects West Entrance")
                 ctx.close()
 
-            test("Wayfinder Sheet lists live nearest amenities and re-localizes to WEST", t_wayfinder_sheet)
+            test("Native <dialog closedby=any> Wayfinder Sheet, Esc close, SRI scripts, and WEST re-localization", t_wayfinder_sheet)
 
             # 12. Offline automatic 2D fallback + offline #tags graceful fallback (0 JS errors)
             def t_offline_fallback():

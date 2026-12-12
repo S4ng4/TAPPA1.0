@@ -303,6 +303,8 @@ def build() -> int:
             pal.append(c)
         return pal.index(c)
 
+    node_idx = {n["id"]: idx for idx, n in enumerate(graph["nodes"])}
+
     packed_graph = [
         {
             k: v for k, v in graph.get("meta", {}).items()
@@ -314,7 +316,7 @@ def build() -> int:
             for n in graph["nodes"]
         ],
         [
-            [e["a"], e["b"], e["m"]]
+            [node_idx[e["a"]], node_idx[e["b"]], e["m"]]
             + (
                 [0 if e.get("step_free") is False else 1, via_code.get(e.get("via"), e.get("via", ""))]
                 if (e.get("step_free") is False or e.get("via"))
@@ -323,9 +325,9 @@ def build() -> int:
             for e in graph["edges"]
         ],
         graph["lines"],
-        graph["destinations"],
+        [node_idx[d] for d in graph["destinations"]],
         [
-            [z["f"], z["n"], z["d"], p_col(z["c"]), z["b"][0], z["b"][1], z["b"][2], z["b"][3], z["node"]]
+            [z["f"], z["n"], z["d"], p_col(z["c"]), z["b"][0], z["b"][1], z["b"][2], z["b"][3], node_idx[z["node"]]]
             + ([z["r"][0], z["r"][1]] if "r" in z else ([0, 0] if "e" in z else []))
             + ([z["e"]] if "e" in z else [])
             for z in graph.get("zones3d", [])
